@@ -17,10 +17,14 @@ FaceOutcome = Literal["detections", "no_detection_in_sample", "unavailable", "un
 Overall = Literal["findings_detected", "incomplete", "no_detections_in_sample", "no_media_found"]
 
 DEFAULT_LIMITATIONS: tuple[str, ...] = (
-    "Face detection runs on sampled frames only; no detection in the sample does not prove "
-    "that a video contains no faces.",
-    "The default detector (OpenCV Haar cascade) targets frontal faces and has limited "
-    "recall on profile, small, occluded, masked or motion-blurred faces.",
+    (
+        "Face detection runs on sampled frames only; no detection in the sample does not prove "
+        "that a video contains no faces."
+    ),
+    (
+        "The default detector (OpenCV Haar cascade) targets frontal faces and has limited "
+        "recall on profile, small, occluded, masked or motion-blurred faces."
+    ),
     "Audio is detected as a stream only; speech content is not analysed.",
     "Metadata inspection lists tag key names only; tag values are not stored in this report.",
     "File identifiers are salted hashes of relative paths; they are not reversible by this report.",
