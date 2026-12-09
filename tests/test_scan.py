@@ -11,8 +11,8 @@ import numpy as np
 
 from lethe.demo import create_demo_dataset
 from lethe.scan import SamplingPolicy, render_markdown, run_scan
-from lethe.scan.models import ScanReport
 from lethe.scan.metadata import is_sensitive_key
+from lethe.scan.models import ScanReport
 
 
 def write_video(path: Path, frames: int = 30, size: tuple[int, int] = (160, 120)) -> None:
