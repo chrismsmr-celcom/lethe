@@ -57,8 +57,16 @@ was partial, or the dataset changed during scanning. no_detections_in_sample is 
 when all enabled scanners completed all planned samples. no_media_found means no video files
 were available; summary.complete is false in this case.
 
-## Default detector
+## Face detector selection
 
-OpenCV Haar frontal-face cascade: offline and fast, but modest recall (profile, small, masked,
-occluded or blurred faces are often missed). The FaceDetector protocol in lethe/scan/faces.py
-is the extension point for a stronger model.
+The CLI defaults to auto selection: if the pinned YuNet model is installed, Lethe uses it;
+otherwise it falls back to the bundled OpenCV Haar frontal-face cascade. Use
+lethe model download yunet for the one-time explicit download. The model is pinned to an
+OpenCV Zoo revision and SHA-256 verified before use; its upstream model files are MIT licensed.
+Use --face-model haar to force the offline fallback or --face-model yunet to require YuNet.
+
+YuNet is a lightweight ONNX face detector. OpenCV Zoo reports WIDER Face AP values of
+0.8844 (easy), 0.8656 (medium), and 0.7503 (hard) for its evaluation setup. These published
+benchmark scores are not a Lethe-specific accuracy guarantee. YuNet is trained for faces
+roughly 10–300 pixels in size and can still miss small, profile, occluded, masked or blurred
+faces. The FaceDetector protocol remains the extension point for future models.
