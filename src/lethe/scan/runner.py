@@ -60,7 +60,7 @@ def _scan_frames(
                     if active_detector is not None:
                         try:
                             face_counts.append(active_detector.count_faces(frame))
-                        except Exception as exc:
+                        except (cv2.error, RuntimeError, ValueError, TypeError, OSError) as exc:
                             face_error = type(exc).__name__
                             active_detector = None
             index += 1
@@ -164,7 +164,7 @@ def run_scan(
         if meta_enabled:
             try:
                 info = inspect_container(path)
-            except Exception as exc:
+            except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
                 meta_unexpected_failures += 1
                 meta_error_type = type(exc).__name__
             else:
