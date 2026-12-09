@@ -123,9 +123,9 @@ def scan(
     face_model: Literal["auto", "haar", "yunet"] = typer.Option(
         "auto", "--face-model", help="auto prefers installed YuNet, otherwise Haar."
     ),
-    face_model_path: Path | None = typer.Option(
+    face_model_path: Path | None = typer.Option(  # noqa: B008
         None, "--face-model-path", help="Path to the pinned YuNet ONNX model."
-    ),  # noqa: B008
+    ),
     fail_on_findings: bool = typer.Option(False, "--fail-on-findings", help="Exit 3 on findings."),
 ) -> None:
     """Sample videos, run privacy scanners, and write a Scan Report (no media is stored)."""
@@ -195,9 +195,9 @@ def demo(output_dir: Path = typer.Argument(Path("./lethe-demo"))) -> None:  # no
 @model_app.command("download")
 def model_download(
     name: str = typer.Argument("yunet"),
-    output_dir: Path | None = typer.Option(
+    output_dir: Path | None = typer.Option(  # noqa: B008
         None, "--output-dir", help="Directory for the model (default: user cache)."
-    ),  # noqa: B008
+    ),
 ) -> None:
     """Download the pinned YuNet face detector model and verify its SHA-256."""
     if name != "yunet":
