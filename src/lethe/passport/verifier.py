@@ -1,12 +1,12 @@
 """Verify Dataset Passport signatures and dataset file integrity."""
 
-import json
+import json  # noqa: I001
 from pathlib import Path
 from typing import Literal
 
 from pydantic import ValidationError
 
-from lethe.core.errors import PassportError
+from lethe.core.errors import LetheError, PassportError
 from lethe.crypto.signing import load_public_key, public_key_id, verify_payload
 from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory
@@ -45,7 +45,7 @@ def verify_passport(
     try:
         descriptor = detect_dataset(dataset_root)
         current = build_inventory(descriptor.root, hash_files=True)
-    except Exception as exc:
+    except (LetheError, OSError, ValueError) as exc:
         return {"status": "MODIFIED", "message": f"Cannot reproduce dataset inventory: {exc}"}
 
     expected = {item.path: (item.size_bytes, item.sha256) for item in passport.payload.files}
