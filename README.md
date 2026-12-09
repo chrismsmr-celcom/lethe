@@ -91,6 +91,19 @@ This is an initial signal scanner, not semantic understanding of trajectories. I
 OCR / license-plate / screen-text scanning, speech transcription, streaming manifests for
 multi-TB datasets, RLDS/Open X adapters, trust registries, timestamping (RFC 3161).
 
+## Community and contributing
+
+Lethe is built in the open. Contributions, feedback, bug reports, documentation improvements, and GitHub stars are welcome.
+
+- [How to contribute](CONTRIBUTING.md)
+- [Community guide](docs/community.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Report a security vulnerability](SECURITY.md)
+- [Open issues](https://github.com/christopherdikesa/lethe/issues)
+- [Start a discussion](https://github.com/christopherdikesa/lethe/discussions)
+
+You can help without writing code: test the demo, clarify documentation, report reproducible issues, review privacy coverage, or suggest dataset formats. Please never upload private datasets or identifiable recordings in issues or pull requests.
+
 ## Development
 
     pip install -e ".[dev,demo,parquet]"
