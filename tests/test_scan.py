@@ -175,3 +175,39 @@ def test_dataset_mutation_during_scan_is_reported(tmp_path: Path, monkeypatch: p
     assert report.dataset_stable is False
     assert report.scanners[0].status == "partial"
     assert report.summary.complete is False
+
+
+def test_face_detector_exception_is_reported_as_failed(tmp_path: Path) -> None:
+    class BrokenDetector:
+        name = "broken"
+        version = "test"
+        parameters: ClassVar[dict[str, str | int | float]] = {}
+
+        def count_faces(self, frame: Any) -> int:
+            raise RuntimeError("synthetic detector failure")
+
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+    report = run_scan(root, face_detector=BrokenDetector(), metadata=False)
+    assert report.scanners[0].status == "failed"
+    assert "RuntimeError" in (report.scanners[0].detail or "")
+    assert report.videos[0].face_outcome == "failed"
+    assert report.summary.complete is False
+
+
+def test_unexpected_metadata_scanner_exception_is_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from lethe.scan import runner
+
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+
+    def broken_metadata(_path: Path):
+        raise RuntimeError("synthetic metadata failure")
+
+    monkeypatch.setattr(runner, "inspect_container", broken_metadata)
+    report = run_scan(root, faces=False, metadata=True)
+    assert report.scanners[1].status == "failed"
+    assert "RuntimeError" in (report.scanners[1].detail or "")
+    assert report.summary.complete is False
