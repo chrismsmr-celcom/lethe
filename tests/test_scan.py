@@ -52,10 +52,13 @@ def test_detections_are_reported_with_counts_only(tmp_path: Path) -> None:
     assert report.summary.overall == "findings_detected"
     # The report holds only counts and indices: no image payloads of any kind.
     assert set(video.model_dump()) == {
-        "path", "readable", "width", "height", "fps", "frame_count", "duration_seconds",
-        "sampled_frame_indices", "has_audio", "metadata_keys", "sensitive_metadata_keys",
-        "face_outcome", "frames_with_faces", "total_face_detections", "max_faces_in_frame",
+        "path_id", "readable", "sampling_complete", "planned_sample_count", "width", "height",
+        "fps", "frame_count", "duration_seconds", "sampled_frame_indices", "has_audio",
+        "metadata_keys", "sensitive_metadata_keys", "face_outcome", "frames_with_faces",
+        "total_face_detections", "max_faces_in_frame",
     }
+    assert "a.mp4" not in report.model_dump_json()
+    assert video.sampling_complete is True
 
 
 def test_no_detection_is_never_called_clean(tmp_path: Path) -> None:
@@ -81,7 +84,9 @@ def test_unreadable_video_makes_scan_incomplete(tmp_path: Path) -> None:
 
 def test_dataset_without_videos(tmp_path: Path) -> None:
     root = make_folder(tmp_path / "ds")
-    assert run_scan(root, face_detector=FakeDetector(0)).summary.overall == "no_media_found"
+    summary = run_scan(root, face_detector=FakeDetector(0)).summary
+    assert summary.overall == "no_media_found"
+    assert summary.complete is False
 
 
 def test_sampling_respects_policy(tmp_path: Path) -> None:
@@ -96,10 +101,11 @@ def test_demo_dataset_finds_real_face_and_location_tag(tmp_path: Path) -> None:
     pytest.importorskip("skimage")
     dataset = create_demo_dataset(tmp_path / "demo")
     report = run_scan(dataset)
-    by_name = {v.path: v for v in report.videos}
-    assert by_name["clip_with_face.mp4"].face_outcome == "detections"
-    assert by_name["clip_plain.mp4"].face_outcome == "no_detection_in_sample"
-    assert by_name["clip_geotagged.mp4"].sensitive_metadata_keys
+    assert len(report.videos) == 3
+    assert report.videos[2].face_outcome == "detections"
+    assert report.videos[1].face_outcome == "no_detection_in_sample"
+    assert report.videos[0].sensitive_metadata_keys
+    assert "clip_with_face.mp4" not in report.model_dump_json()
     assert report.summary.videos_with_sensitive_metadata == 1
     # values of tags must never be stored
     assert "+00.0000" not in report.model_dump_json()
@@ -118,3 +124,54 @@ def test_demo_dataset_finds_real_face_and_location_tag(tmp_path: Path) -> None:
 )
 def test_sensitive_key_detection(key: str, expected: bool) -> None:
     assert is_sensitive_key(key) is expected
+
+
+def test_sampling_policy_rejects_minimum_above_maximum() -> None:
+    with pytest.raises(ValueError, match="cannot exceed"):
+        SamplingPolicy(min_frames_per_video=5, max_frames_per_video=4)
+
+
+def test_partial_decode_marks_face_scanner_partial(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import lethe.scan.runner as runner
+
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+    monkeypatch.setattr(
+        runner,
+        "_scan_frames",
+        lambda *_args, **_kwargs: {
+            "readable": True,
+            "sampling_complete": False,
+            "planned_sample_count": 3,
+            "sampled_frame_indices": (4, 14),
+            "face_counts": [0, 0],
+        },
+    )
+    report = run_scan(root, face_detector=FakeDetector(0), metadata=False)
+    assert report.videos[0].readable is True
+    assert report.videos[0].sampling_complete is False
+    assert report.scanners[0].status == "partial"
+    assert report.summary.complete is False
+
+
+def test_dataset_mutation_during_scan_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import lethe.scan.runner as runner
+
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+    original = runner.build_inventory
+    calls = 0
+
+    def changing_inventory(*args: Any, **kwargs: Any):
+        nonlocal calls
+        calls += 1
+        result = original(*args, **kwargs)
+        if calls == 1:
+            (root / "new-file.txt").write_text("changed during scan", encoding="utf-8")
+        return result
+
+    monkeypatch.setattr(runner, "build_inventory", changing_inventory)
+    report = run_scan(root, face_detector=FakeDetector(0), metadata=False)
+    assert report.dataset_stable is False
+    assert report.scanners[0].status == "partial"
+    assert report.summary.complete is False
