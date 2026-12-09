@@ -28,6 +28,9 @@ DEFAULT_LIMITATIONS: tuple[str, ...] = (
     "Audio is detected as a stream only; speech content is not analysed.",
     "Metadata inspection lists tag key names only; tag values are not stored in this report.",
     "File identifiers are salted hashes of relative paths; they are not reversible by this report.",
+    "Parquet scanning checks schema labels and selected string patterns only; it does not infer identity from numeric trajectories.",
+    "Motion and robot-control columns are flagged for review, not classified as personal data by themselves.",
+    "Parquet values are streamed in bounded batches; reports contain aggregate counts and column names, never cell values.",
     "No OCR, license-plate, screen-text or object-level privacy scanning is performed.",
     "This report is evidence of what was inspected, not a privacy or legal certification.",
 )
