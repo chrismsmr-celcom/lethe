@@ -31,6 +31,8 @@ def render_markdown(report: ScanReport) -> str:
         "## Summary",
         "",
         f"- Videos: {s.videos_total} ({s.videos_readable} readable)",
+        f"- Parquet files: {len(report.tabular_files)} ({sum(1 for item in report.tabular_files if item.readable)} readable)",
+        f"- Tabular findings: {sum(len(item.findings) for item in report.tabular_files)}",
         f"- With face detections: {s.videos_with_face_detections}",
         f"- With an audio stream: {s.videos_with_audio}",
         f"- With sensitive metadata tags: {s.videos_with_sensitive_metadata}",
