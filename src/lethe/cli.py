@@ -89,6 +89,10 @@ def passport_create(
 ) -> None:
     """Create a signed passport for a dataset."""
     try:
+        resolved_dataset = dataset.expanduser().resolve(strict=True)
+        resolved_output = output.expanduser().resolve()
+        if resolved_output == resolved_dataset or resolved_dataset in resolved_output.parents:
+            raise PassportError("Passport output must be outside the dataset directory")
         result = create_passport(dataset, private_key, report_path=report, claims_path=claims)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(result.model_dump_json(indent=2), encoding="utf-8")
@@ -97,6 +101,14 @@ def passport_create(
         raise typer.Exit(code=2) from exc
     typer.echo(f"Created Dataset Passport: {output}")
     typer.echo(f"Passport ID: {result.payload.passport_id}")
+
+
+@app.command()
+def schema() -> None:
+    """Print the JSON Schema for the current Dataset Passport contract."""
+    from lethe.passport.models import DatasetPassport
+
+    typer.echo(json.dumps(DatasetPassport.model_json_schema(), indent=2, sort_keys=True))
 
 
 @app.command()
