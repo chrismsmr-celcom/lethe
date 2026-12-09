@@ -181,7 +181,7 @@ def create_face_detector(
     if model not in {"auto", "yunet"}:
         raise ValueError("face model must be one of: auto, haar, yunet")
     path = model_path or default_yunet_model_path()
-    if model == "auto" and not path.is_file():
+    if model == "auto" and model_path is None and not path.is_file():
         return HaarFaceDetector()
     if not path.is_file():
         raise MediaDependencyError(
