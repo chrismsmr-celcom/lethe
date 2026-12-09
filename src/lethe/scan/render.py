@@ -65,5 +65,24 @@ def render_markdown(report: ScanReport) -> str:
             )
     else:
         lines.append("_No videos._")
+    lines += ["", "## Parquet findings", ""]
+    if report.tabular_files:
+        lines += [
+            "| File ID | Rows examined | Scan | Column | Category | Severity | Value matches |",
+            "| --- | ---: | --- | --- | --- | --- | ---: |",
+        ]
+        for item in report.tabular_files:
+            if not item.findings:
+                state = "complete" if item.scan_complete else "PARTIAL"
+                lines.append(f"| {item.path_id[:12]} | {item.rows_examined} | {state} | - | - | - | 0 |")
+            for finding in item.findings:
+                state = "complete" if item.scan_complete else "PARTIAL"
+                lines.append(
+                    f"| {item.path_id[:12]} | {item.rows_examined} | {state} | "
+                    f"{finding.column} | {finding.category} | {finding.severity} | "
+                    f"{finding.value_matches} |"
+                )
+    else:
+        lines.append("_No tabular files inspected._")
     lines += ["", "## Limitations", ""] + [f"- {item}" for item in report.limitations] + [""]
     return "\n".join(lines)
