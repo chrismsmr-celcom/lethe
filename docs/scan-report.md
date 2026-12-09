@@ -47,6 +47,7 @@ this is not an immutable filesystem snapshot.
 | detections | At least one sampled frame had a detection. |
 | no_detection_in_sample | Nothing detected in the sampled frames. Not proof of absence. |
 | unreadable | No planned frame could be decoded. |
+| failed | The detector raised an unexpected runtime error. |
 | unavailable / not_run | The scanner was missing or disabled. |
 
 ## Overall result
