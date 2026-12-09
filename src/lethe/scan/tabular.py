@@ -14,8 +14,8 @@ from typing import Any
 from lethe.inventory.digest import path_identifier
 from lethe.scan.models import ScannerResult, TabularFileResult, TabularFinding
 
-EMAIL_RE = re.compile(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
-PHONE_RE = re.compile(r"(?<!\\w)(?:\\+?\\d[\\d ().-]{7,}\\d)(?!\\w)")
+EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
+PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d ().-]{7,}\d)(?!\w)")
 MOTION_TERMS = re.compile(
     r"(?:^|[._-])(state|action|joint|pose|trajectory|position|velocity|acceleration|"
     r"rotation|orientation|qpos|qvel|end_effector|ee_pose)(?:$|[._-])",
