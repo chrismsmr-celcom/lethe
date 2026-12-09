@@ -12,10 +12,10 @@ privacy scan, and provider declarations about provenance and consent.
 
 - Formats: **LeRobot Dataset v3** and a generic **video folder** (`manifest.json`).
 - `lethe scan`: deterministic frame sampling, face detection (OpenCV Haar, offline), audio-stream
-  detection, sensitive container-tag detection. Produces a Scan Report with counts only — no
-  frames, crops, or tag values are ever stored.
+  detection, sensitive container-tag detection. Produces a Scan Report with counts, sample indices and salted path IDs — no
+  raw dataset paths, frames, crops, or tag values are stored.
 - `lethe passport create`: signs file inventory + scan summary + declarations (Ed25519, RFC 8785).
-- `lethe verify`: checks signature (against a key *you* supply), file integrity and report hash.
+- `lethe verify`: checks signature (against a key *you* supply), file integrity and optional report binding.
 
 ## Try it in two minutes
 
@@ -68,6 +68,10 @@ Outputs (reports, passports, keys) must live **outside** the dataset directory.
 - A valid signature proves control of a key, not the identity of its holder.
 
 See `docs/limitations.md`, `docs/scan-report.md`, and `docs/dataset-passport.md`.
+
+The real LeRobot v3 integration test is opt-in. Run the GitHub Actions workflow
+**Real LeRobot v3 integration** to download the public LIBERO spatial suite and exercise
+scan, report, passport and verification against actual Parquet/MP4 files.
 
 ## Not implemented yet
 
