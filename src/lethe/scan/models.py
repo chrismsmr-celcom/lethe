@@ -13,7 +13,7 @@ from lethe.core.strict import StrictModel
 Sha256 = Field(pattern=r"^[a-f0-9]{64}$")
 
 ScannerStatus = Literal["completed", "partial", "unavailable", "failed", "not_run"]
-FaceOutcome = Literal["detections", "no_detection_in_sample", "unavailable", "unreadable", "not_run"]
+FaceOutcome = Literal["detections", "no_detection_in_sample", "unavailable", "unreadable", "failed", "not_run"]
 Overall = Literal["findings_detected", "incomplete", "no_detections_in_sample", "no_media_found"]
 
 DEFAULT_LIMITATIONS: tuple[str, ...] = (
