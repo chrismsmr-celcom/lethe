@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from lethe import __version__
 from lethe.core.errors import LetheError, MediaDependencyError
@@ -12,7 +12,7 @@ from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory, inventory_digest
 from lethe.inventory.digest import path_identifier
 from lethe.scan._deps import import_av, import_cv2
-from lethe.scan.faces import FaceDetector, HaarFaceDetector
+from lethe.scan.faces import FaceDetector, create_face_detector
 from lethe.scan.metadata import ContainerInfo, inspect_container
 from lethe.scan.models import (
     ReportDataset,
@@ -101,6 +101,8 @@ def run_scan(
     faces: bool = True,
     metadata: bool = True,
     face_detector: FaceDetector | None = None,
+    face_model: Literal["auto", "haar", "yunet"] = "auto",
+    face_model_path: Path | None = None,
     progress: Progress | None = None,
 ) -> ScanReport:
     policy = policy or SamplingPolicy()
@@ -117,7 +119,7 @@ def run_scan(
         detector = None
     else:
         try:
-            detector = face_detector or HaarFaceDetector()
+            detector = face_detector or create_face_detector(face_model, face_model_path)
             face_result = ScannerResult(
                 name="face-detection",
                 version=f"{detector.name}@{detector.version}",
