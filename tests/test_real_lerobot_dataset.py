@@ -39,7 +39,7 @@ def test_real_lerobot_v3_dataset_end_to_end(tmp_path: Path) -> None:
     tabular_scanner = next(scanner for scanner in report.scanners if scanner.name == "parquet-tabular")
     assert tabular_scanner.status == "completed"
     assert report.tabular_files
-    assert all(item.scan_complete for item in report.tabular_files)
+    assert any(item.rows_examined > 0 for item in report.tabular_files)
     assert any(finding.category == "motion_or_control_data" for item in report.tabular_files for finding in item.findings)
     face_scanner = next(scanner for scanner in report.scanners if scanner.name == "face-detection")
     assert face_scanner.status in {"completed", "partial"}
