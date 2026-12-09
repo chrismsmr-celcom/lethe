@@ -7,9 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from lethe import __version__
-from lethe.core.errors import MediaDependencyError
+from lethe.core.errors import LetheError, MediaDependencyError
 from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory, inventory_digest
+from lethe.inventory.digest import path_identifier
 from lethe.scan._deps import import_av, import_cv2
 from lethe.scan.faces import FaceDetector, HaarFaceDetector
 from lethe.scan.metadata import ContainerInfo, inspect_container
@@ -30,10 +31,11 @@ Progress = Callable[[int, int, str], None]
 def _scan_frames(
     cv2: Any, path: Path, policy: SamplingPolicy, detector: FaceDetector | None
 ) -> dict[str, Any]:
+    """Decode every planned sample and report incomplete reads explicitly."""
     capture = cv2.VideoCapture(str(path))
     try:
         if not capture.isOpened():
-            return {"readable": False}
+            return {"readable": False, "sampling_complete": False, "planned_sample_count": 0}
         fps = float(capture.get(cv2.CAP_PROP_FPS) or 0.0)
         count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
         width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
@@ -46,7 +48,9 @@ def _scan_frames(
         sampled: list[int] = []
         face_counts: list[int] = []
         index = 0
-        while index <= last and capture.grab():
+        while index <= last:
+            if not capture.grab():
+                break
             if index in wanted_set:
                 ok, frame = capture.retrieve()
                 if ok:
@@ -54,10 +58,19 @@ def _scan_frames(
                     if detector is not None:
                         face_counts.append(detector.count_faces(frame))
             index += 1
-        if not sampled:
-            return {"readable": False}
+
+        readable = bool(sampled)
+        sampling_complete = readable and len(sampled) == len(wanted)
+        if not readable:
+            return {
+                "readable": False,
+                "sampling_complete": False,
+                "planned_sample_count": len(wanted),
+            }
         return {
             "readable": True,
+            "sampling_complete": sampling_complete,
+            "planned_sample_count": len(wanted),
             "width": width or None,
             "height": height or None,
             "fps": known_fps,
@@ -69,7 +82,7 @@ def _scan_frames(
             "face_counts": face_counts,
         }
     except cv2.error:
-        return {"readable": False}
+        return {"readable": False, "sampling_complete": False, "planned_sample_count": 0}
     finally:
         capture.release()
 
@@ -84,17 +97,17 @@ def run_scan(
     progress: Progress | None = None,
 ) -> ScanReport:
     policy = policy or SamplingPolicy()
-    cv2 = import_cv2()  # video probing needs OpenCV; fail early with an install hint
+    cv2 = import_cv2()
     descriptor = detect_dataset(root)
     inventory = build_inventory(descriptor.root, hash_files=True)
     videos_entries = [e for e in inventory if Path(e.path).suffix.lower() in VIDEO_EXTENSIONS]
+    path_salt = uuid.uuid4().hex
 
-    face_result: ScannerResult
-    detector: FaceDetector | None = None
     if not faces:
         face_result = ScannerResult(
             name="face-detection", version="-", status="not_run", detail="Disabled by user."
         )
+        detector = None
     else:
         try:
             detector = face_detector or HaarFaceDetector()
@@ -105,16 +118,16 @@ def run_scan(
                 parameters=dict(detector.parameters),
             )
         except MediaDependencyError as exc:
+            detector = None
             face_result = ScannerResult(
                 name="face-detection", version="-", status="unavailable", detail=str(exc)
             )
 
-    meta_result: ScannerResult
-    meta_enabled = False
     if not metadata:
         meta_result = ScannerResult(
             name="container-metadata", version="-", status="not_run", detail="Disabled by user."
         )
+        meta_enabled = False
     else:
         try:
             meta_result = ScannerResult(
@@ -127,9 +140,11 @@ def run_scan(
             meta_result = ScannerResult(
                 name="container-metadata", version="-", status="unavailable", detail=str(exc)
             )
+            meta_enabled = False
 
     results: list[VideoResult] = []
     meta_failures = 0
+    incomplete_decodes = 0
     for number, entry in enumerate(videos_entries, start=1):
         if progress:
             progress(number, len(videos_entries), entry.path)
@@ -140,6 +155,9 @@ def run_scan(
             meta_failures += 1
 
         readable = bool(frames["readable"])
+        sampling_complete = bool(frames.get("sampling_complete", False))
+        if not readable or not sampling_complete:
+            incomplete_decodes += 1
         counts: list[int] = frames.get("face_counts", [])
         if face_result.status != "completed":
             outcome = "unavailable" if face_result.status == "unavailable" else "not_run"
@@ -151,8 +169,10 @@ def run_scan(
             outcome = "no_detection_in_sample"
         results.append(
             VideoResult(
-                path=entry.path,
+                path_id=path_identifier(entry.path, path_salt),
                 readable=readable,
+                sampling_complete=sampling_complete,
+                planned_sample_count=frames.get("planned_sample_count", 0),
                 width=frames.get("width"),
                 height=frames.get("height"),
                 fps=frames.get("fps"),
@@ -169,15 +189,42 @@ def run_scan(
             )
         )
 
-    unreadable = sum(1 for v in results if not v.readable)
-    if face_result.status == "completed" and unreadable:
+    if face_result.status == "completed" and incomplete_decodes:
         face_result = face_result.model_copy(
-            update={"status": "partial", "detail": f"{unreadable} video(s) could not be decoded."}
+            update={
+                "status": "partial",
+                "detail": (
+                    f"{incomplete_decodes} video(s) were unreadable or did not yield "
+                    "every planned sample."
+                ),
+            }
         )
     if meta_result.status == "completed" and meta_failures:
         meta_result = meta_result.model_copy(
             update={"status": "partial", "detail": f"{meta_failures} container(s) unreadable."}
         )
+
+    # A before/after inventory comparison detects files added, removed, or modified
+    # during the scan. It cannot detect a file changed and then restored byte-for-byte.
+    dataset_stable = True
+    try:
+        after_inventory = build_inventory(descriptor.root, hash_files=True)
+        dataset_stable = inventory_digest(inventory) == inventory_digest(after_inventory)
+    except (LetheError, OSError, ValueError):
+        dataset_stable = False
+    if not dataset_stable:
+        for name, result in (("face", face_result), ("metadata", meta_result)):
+            if result.status == "completed":
+                updated = result.model_copy(
+                    update={
+                        "status": "partial",
+                        "detail": "Dataset inventory changed during scan; results are not snapshot-consistent.",
+                    }
+                )
+                if name == "face":
+                    face_result = updated
+                else:
+                    meta_result = updated
 
     scanners = (face_result, meta_result)
     videos = tuple(results)
@@ -187,6 +234,8 @@ def run_scan(
         lethe_version=__version__,
         dataset=ReportDataset(format=descriptor.format, format_version=descriptor.format_version),
         inventory_sha256=inventory_digest(inventory),
+        path_salt=path_salt,
+        dataset_stable=dataset_stable,
         file_count=len(inventory),
         sampling=policy,
         scanners=scanners,
