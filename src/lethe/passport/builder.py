@@ -56,7 +56,7 @@ def create_passport(
         if not report_path.is_file():
             raise PassportError(f"Inspection report does not exist: {report_path}")
         inspection = InspectionReference(
-            status="complete",
+            status="partial",
             report_path=report_path.name,
             report_sha256=_sha256_file(report_path),
         )
