@@ -81,7 +81,7 @@ def create_passport(
                 raise TypeError("claims root must be an object")
             provenance = ProvenanceDeclarations.model_validate(claims.get("provenance", {}))
             consent = ConsentDeclarations.model_validate(claims.get("consent", {}))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError, ValueError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError, TypeError, ValueError) as exc:
             raise PassportError("Invalid claims file") from exc
 
     payload = PassportPayload(
