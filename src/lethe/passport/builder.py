@@ -78,7 +78,7 @@ def create_passport(
         try:
             claims = json.loads(claims_path.read_text(encoding="utf-8"))
             if not isinstance(claims, dict):
-                raise ValueError("claims root must be an object")
+                raise TypeError("claims root must be an object")
             provenance = ProvenanceDeclarations.model_validate(claims.get("provenance", {}))
             consent = ConsentDeclarations.model_validate(claims.get("consent", {}))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError, ValueError) as exc:
