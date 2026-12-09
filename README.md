@@ -6,7 +6,7 @@ Lethe is an open-source, local-first tool that inspects Physical AI datasets for
 and attaches **signed, verifiable evidence** about what was inspected: file integrity, a sampled
 privacy scan, and provider declarations about provenance and consent.
 
-## Status: v0.2.0 — first testable MVP
+## Status: v0.3.0 — scan and evidence hardening
 
 `scan → passport → verify`, end to end:
 
