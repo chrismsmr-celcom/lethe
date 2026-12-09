@@ -6,7 +6,7 @@ pa = pytest.importorskip("pyarrow")
 pq = pytest.importorskip("pyarrow.parquet")
 
 from lethe.inventory import build_inventory
-from lethe.scan.tabular import scan_parquet_files
+from lethe.scan.tabular import _looks_like_phone, scan_parquet_files
 
 
 def test_parquet_scanner_finds_sensitive_columns_and_string_patterns(tmp_path: Path) -> None:
@@ -62,3 +62,8 @@ def test_parquet_scanner_handles_corrupt_files_without_aborting(tmp_path: Path) 
     assert scanner.status == "partial"
     assert files[0].readable is False
     assert files[0].scan_complete is False
+
+
+def test_phone_pattern_does_not_treat_iso_timestamps_as_phone_numbers() -> None:
+    assert _looks_like_phone("+1 202 555 0199") is True
+    assert _looks_like_phone("2026-12-09 15:00:00") is False
