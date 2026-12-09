@@ -155,7 +155,7 @@ def test_partial_decode_marks_face_scanner_partial(tmp_path: Path, monkeypatch: 
 
 
 def test_dataset_mutation_during_scan_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import lethe.scan.runner as runner
+    from lethe.scan import runner
 
     root = make_folder(tmp_path / "ds")
     write_video(root / "a.mp4")
