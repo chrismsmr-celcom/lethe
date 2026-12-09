@@ -36,6 +36,9 @@ def test_real_lerobot_v3_dataset_end_to_end(tmp_path: Path) -> None:
     assert report.dataset_stable is True
     assert report.videos
     assert any(video.readable and video.sampled_frame_indices for video in report.videos)
+    face_scanner = next(scanner for scanner in report.scanners if scanner.name == "face-detection")
+    assert face_scanner.status in {"completed", "partial"}
+    assert "yunet" in face_scanner.version.lower()
     serialized_report = report.model_dump_json()
     assert str(dataset) not in serialized_report
     assert "file-000.mp4" not in serialized_report
