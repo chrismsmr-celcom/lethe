@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+- Add optional PyArrow-backed Parquet scanning for LeRobot v3 datasets.
+- Stream rows in bounded batches; report schema-level identity/contact/location/motion signals and aggregate string-pattern counts without storing cell values.
+- Mark unreadable or row-capped Parquet files partial; preserve unavailable state when the optional dependency is absent.
+- Scan Report schema 0.3.0.
+
+
 ## 0.3.0
 - Fail closed when planned video samples cannot all be decoded.
 - Sampling interval is a target; maximum-frame thinning is explicit.
