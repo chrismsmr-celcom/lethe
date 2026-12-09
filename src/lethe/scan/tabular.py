@@ -58,6 +58,14 @@ def _classify_column(name: str) -> tuple[str, str, str] | None:
     return None
 
 
+def _looks_like_phone(value: str) -> bool:
+    candidate = value.strip()
+    if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}(?:[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?)?", candidate):
+        return False
+    digits = re.sub(r"\\D", "", candidate)
+    return 8 <= len(digits) <= 15 and bool(re.search(r"[+ ().-]", candidate)) and bool(PHONE_RE.search(candidate))
+
+
 def _is_ip(value: str) -> bool:
     try:
         ipaddress.ip_address(value.strip())
@@ -135,7 +143,7 @@ def scan_parquet_files(
                             matches = []
                             if EMAIL_RE.search(value):
                                 matches.append(("contact_information", "high", "Email-like string detected."))
-                            if PHONE_RE.search(value):
+                            if _looks_like_phone(value):
                                 matches.append(("contact_information", "high", "Phone-like string detected."))
                             if _is_ip(value):
                                 matches.append(("network_identifier", "review", "IP-address-like string detected."))
