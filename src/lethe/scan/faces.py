@@ -1,10 +1,66 @@
-"""Face detectors. The detector is an interface so better models can be plugged in."""
+"""Face detectors and verified model setup.
 
+Haar remains an offline fallback. YuNet is an optional, stronger ONNX detector;
+its model is downloaded only by an explicit user command and checksum-verified.
+"""
+
+import hashlib
+import shutil
+import tempfile
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
+from urllib.request import urlopen
 
 from lethe.core.errors import MediaDependencyError
 from lethe.scan._deps import import_cv2
+
+YUNET_MODEL_SHA256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+YUNET_MODEL_URL = (
+    "https://huggingface.co/opencv/opencv_zoo/resolve/"
+    "d4938dfc9d4ec5d098bfa33e98b3f3345a236586/"
+    "models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+)
+YUNET_MODEL_NAME = "face_detection_yunet_2023mar.onnx"
+
+
+def default_yunet_model_path() -> Path:
+    return Path.home() / ".cache" / "lethe" / "models" / YUNET_MODEL_NAME
+
+
+def download_yunet_model(output_dir: Path | None = None) -> Path:
+    """Explicitly download the pinned MIT-licensed YuNet model and verify its SHA-256."""
+    directory = output_dir or default_yunet_model_path().parent
+    directory.mkdir(parents=True, exist_ok=True)
+    destination = directory / YUNET_MODEL_NAME
+    if destination.is_file():
+        digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+        if digest == YUNET_MODEL_SHA256:
+            return destination
+
+    temporary_path: Path | None = None
+    try:
+        with urlopen(YUNET_MODEL_URL, timeout=60) as response:
+            with tempfile.NamedTemporaryFile(
+                mode="wb", prefix="yunet-", suffix=".part", dir=directory, delete=False
+            ) as temporary:
+                temporary_path = Path(temporary.name)
+                shutil.copyfileobj(response, temporary)
+        digest = hashlib.sha256(temporary_path.read_bytes()).hexdigest()
+        if digest != YUNET_MODEL_SHA256:
+            raise MediaDependencyError(
+                "Downloaded YuNet model failed SHA-256 verification; refusing to install it."
+            )
+        temporary_path.replace(destination)
+        return destination
+    except MediaDependencyError:
+        raise
+    except OSError as exc:
+        raise MediaDependencyError(
+            f"Could not download the YuNet model: {type(exc).__name__}"
+        ) from exc
+    finally:
+        if temporary_path is not None and temporary_path.exists():
+            temporary_path.unlink()
 
 
 class FaceDetector(Protocol):
@@ -68,3 +124,67 @@ class HaarFaceDetector:
             minSize=(self._min_size, self._min_size),
         )
         return len(faces)
+
+
+class YuNetFaceDetector:
+    """YuNet ONNX face detector with a pinned, checksum-verified model."""
+
+    name = "opencv-zoo-yunet-2023mar"
+
+    def __init__(
+        self,
+        model_path: Path | None = None,
+        score_threshold: float = 0.7,
+        nms_threshold: float = 0.3,
+        top_k: int = 5000,
+    ) -> None:
+        cv2 = import_cv2()
+        path = model_path or default_yunet_model_path()
+        try:
+            model_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError as exc:
+            raise MediaDependencyError("YuNet model file is missing or unreadable.") from exc
+        if model_digest != YUNET_MODEL_SHA256:
+            raise MediaDependencyError("YuNet model SHA-256 does not match the pinned official model.")
+        if not hasattr(cv2, "FaceDetectorYN"):
+            raise MediaDependencyError("This OpenCV build does not provide FaceDetectorYN.")
+        try:
+            self._detector = cv2.FaceDetectorYN.create(
+                str(path), "", (320, 320), score_threshold, nms_threshold, top_k
+            )
+        except cv2.error as exc:
+            raise MediaDependencyError("OpenCV could not load the YuNet ONNX model.") from exc
+        self.version = f"sha256:{model_digest[:12]}"
+        self.parameters: dict[str, str | int | float] = {
+            "score_threshold": score_threshold,
+            "nms_threshold": nms_threshold,
+            "top_k": top_k,
+            "model_sha256": model_digest,
+        }
+
+    def count_faces(self, frame: Any) -> int:
+        height, width = frame.shape[:2]
+        self._detector.setInputSize((width, height))
+        _status, faces = self._detector.detect(frame)
+        return 0 if faces is None else len(faces)
+
+
+def create_face_detector(
+    model: Literal["auto", "haar", "yunet"] = "auto",
+    model_path: Path | None = None,
+) -> HaarFaceDetector | YuNetFaceDetector:
+    """Choose YuNet when requested/installed, otherwise use the offline Haar fallback."""
+    if model == "haar":
+        if model_path is not None:
+            raise ValueError("A model path can only be supplied with face model auto or yunet.")
+        return HaarFaceDetector()
+    if model not in {"auto", "yunet"}:
+        raise ValueError("face model must be one of: auto, haar, yunet")
+    path = model_path or default_yunet_model_path()
+    if model == "auto" and not path.is_file():
+        return HaarFaceDetector()
+    if not path.is_file():
+        raise MediaDependencyError(
+            "YuNet model is not installed. Run 'lethe model download yunet' first."
+        )
+    return YuNetFaceDetector(path)
