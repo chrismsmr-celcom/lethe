@@ -11,11 +11,40 @@ import re
 from pathlib import Path
 from typing import Any
 
-from pydantic import Field
-
-from lethe.core.strict import StrictModel
 from lethe.inventory.digest import path_identifier
-from lethe.scan.models import ScannerResult
+from lethe.scan.models import ScannerResult, TabularFileResult, TabularFinding
+
+EMAIL_RE = re.compile(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
+PHONE_RE = re.compile(r"(?<!\\w)(?:\\+?\\d[\\d ().-]{7,}\\d)(?!\\w)")
+MOTION_TERMS = re.compile(
+    r"(?:^|[._-])(state|action|joint|pose|trajectory|position|velocity|acceleration|"
+    r"rotation|orientation|qpos|qvel|end_effector|ee_pose)(?:$|[._-])",
+    re.IGNORECASE,
+)
+IDENTITY_TERMS = re.compile(
+    r"(?:^|[._-])(person|human|operator|participant|subject|user|customer|patient)"
+    r"(?:_?(?:id|name|identifier))?(?:$|[._-])",
+    re.IGNORECASE,
+)
+CONTACT_TERMS = re.compile(r"(email|e_mail|phone|telephone|mobile|contact|address)", re.I)
+LOCATION_TERMS = re.compile(r"(gps|latitude|longitude|geolocation|geo_location|home_address)", re.I)
+
+
+"""Bounded Parquet inspection for LeRobot tabular data.
+
+The scanner stores schema-level signals and aggregate pattern counts only. It never
+stores cell values or complete dataset paths in the report.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+from pathlib import Path
+from typing import Any
+
+from lethe.inventory.digest import path_identifier
+from lethe.scan.models import ScannerResult, TabularFileResult, TabularFinding
 
 EMAIL_RE = re.compile(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
 PHONE_RE = re.compile(r"(?<!\\w)(?:\\+?\\d[\\d ().-]{7,}\\d)(?!\\w)")
@@ -108,7 +137,7 @@ def scan_parquet_files(
             (),
         )
     try:
-        import pyarrow.parquet as pq
+        import pyarrow as pa\n        import pyarrow.parquet as pq
     except ImportError:
         return (
             ScannerResult(
@@ -203,7 +232,7 @@ def scan_parquet_files(
     return (
         ScannerResult(
             name="parquet-tabular",
-            version=f"pyarrow-{pq.__version__}",
+            version=f"pyarrow-{pa.__version__}",
             status=status,
             detail=detail,
             parameters={"max_rows_per_file": max_rows_per_file, "batch_size": batch_size},
