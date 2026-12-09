@@ -1,5 +1,9 @@
 # Lethe
 
+<p align="center">
+  <img src="docs/lethe-logo.svg" alt="Lethe — Cryptographic passport for robotic datasets" width="720">
+</p>
+
 **Verify the data before training the robot.**
 
 Lethe is an open-source, local-first tool that inspects Physical AI datasets for privacy risks
@@ -25,13 +29,13 @@ privacy scan, and provider declarations about provenance and consent.
     lethe demo ./lethe-demo            # synthetic dataset: one clip with a face, one geotagged
     lethe scan ./lethe-demo/dataset -o ./out/report.json --markdown ./out/report.md
     lethe keygen -o ./keys
-    lethe passport create ./lethe-demo/dataset -k ./keys/lethe-ed25519-private.pem \
+    lethe passport create ./lethe-demo/dataset -k ./keys/lethe-ed25519-private.pem \\
         -o ./out/passport.json --report ./out/report.json --claims ./lethe-demo/claims.json
-    lethe verify ./out/passport.json ./lethe-demo/dataset \
+    lethe verify ./out/passport.json ./lethe-demo/dataset \\
         -k ./keys/lethe-ed25519-public.pem --report ./out/report.json      # -> INTACT
 
     echo x >> ./lethe-demo/dataset/clip_plain.mp4
-    lethe verify ./out/passport.json ./lethe-demo/dataset \
+    lethe verify ./out/passport.json ./lethe-demo/dataset \\
         -k ./keys/lethe-ed25519-public.pem                                  # -> MODIFIED (exit 1)
 
 Outputs (reports, passports, keys) must live **outside** the dataset directory.
