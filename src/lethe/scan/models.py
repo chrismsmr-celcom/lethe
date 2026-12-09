@@ -31,9 +31,6 @@ DEFAULT_LIMITATIONS: tuple[str, ...] = (
     "Parquet scanning checks schema labels and selected string patterns only; it does not infer identity from numeric trajectories.",
     "Motion and robot-control columns are flagged for review, not classified as personal data by themselves.",
     "Parquet values are streamed in bounded batches; reports contain aggregate counts and column names, never cell values.",
-    "Parquet scanning checks schema labels and selected string patterns only; it does not infer identity from numeric trajectories.",
-    "Motion and robot-control columns are flagged for review, not classified as personal data by themselves.",
-    "Parquet values are streamed in bounded batches; reports contain aggregate counts and column names, never cell values.",
     "No OCR, license-plate, screen-text or object-level privacy scanning is performed.",
     "This report is evidence of what was inspected, not a privacy or legal certification.",
 )
@@ -96,16 +93,6 @@ class ReportDataset(StrictModel):
     format_version: str
 
 
-class TabularFileResult(StrictModel):
-    path_id: str = Field(pattern=r"^[a-f0-9]{64}$")
-    readable: bool
-    rows_total: int | None = Field(default=None, ge=0)
-    rows_examined: int = Field(default=0, ge=0)
-    scan_complete: bool
-    columns_inspected: int = Field(default=0, ge=0)
-    findings: tuple["TabularFinding", ...] = ()
-
-
 class TabularFinding(StrictModel):
     column: str
     category: str
@@ -114,6 +101,15 @@ class TabularFinding(StrictModel):
     value_matches: int = Field(default=0, ge=0)
     note: str
 
+
+class TabularFileResult(StrictModel):
+    path_id: str = Field(pattern=r"^[a-f0-9]{64}$")
+    readable: bool
+    rows_total: int | None = Field(default=None, ge=0)
+    rows_examined: int = Field(default=0, ge=0)
+    scan_complete: bool
+    columns_inspected: int = Field(default=0, ge=0)
+    findings: tuple[TabularFinding, ...] = ()
 
 class ScanReport(StrictModel):
     schema_version: Literal["0.3.0"] = "0.3.0"
