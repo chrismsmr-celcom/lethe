@@ -36,3 +36,15 @@ def test_interval_is_a_target_and_cap_thins_candidates() -> None:
     assert len(indices) == 4
     # The 1-second target cannot be maintained with a four-frame cap.
     assert indices[1] - indices[0] > 30
+
+
+def test_large_video_sampling_does_not_expand_all_candidate_frames() -> None:
+    policy = SamplingPolicy(
+        interval_seconds=0.001,
+        min_frames_per_video=1,
+        max_frames_per_video=30,
+    )
+    indices = sample_indices(10_000_000_000, 30.0, policy)
+    assert len(indices) == 30
+    assert indices == sorted(set(indices))
+    assert indices[-1] < 10_000_000_000
