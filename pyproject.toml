@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lethe-dataset"
-version = "0.2.0"
+version = "0.3.0"
 description = "Privacy, provenance and consent verification for Physical AI datasets."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -9,8 +9,10 @@ from pydantic import ValidationError
 from lethe.core.errors import LetheError, PassportError
 from lethe.crypto.signing import load_public_key, public_key_id, verify_payload
 from lethe.dataset import detect_dataset
-from lethe.inventory import build_inventory, hash_file
+from lethe.inventory import build_inventory, hash_file, inventory_digest
+from lethe.inventory.digest import path_identifier
 from lethe.passport.models import DatasetPassport
+from lethe.scan.models import ScanReport
 
 VerificationStatus = Literal[
     "INTACT",
@@ -43,42 +45,58 @@ def verify_passport(
     if actual_key_id != passport.signature.key_id:
         return {"status": "KEY_NOT_TRUSTED", "message": "Trusted public key does not match passport signer."}
 
-    # Verify the exact payload bytes found in the file, not a re-serialized model.
-    raw_payload = raw["payload"]
-    if not verify_payload(raw_payload, passport.signature.value, trusted_key):
+    if not verify_payload(raw["payload"], passport.signature.value, trusted_key):
         return {"status": "SIGNATURE_INVALID", "message": "Ed25519 signature verification failed."}
 
     try:
         descriptor = detect_dataset(dataset_root)
         current = build_inventory(descriptor.root, hash_files=True)
-    except (LetheError, OSError, ValueError) as exc:
-        return {"status": "MODIFIED", "message": f"Cannot reproduce dataset inventory: {exc}"}
+    except (LetheError, OSError, ValueError):
+        return {"status": "MODIFIED", "message": "Cannot reproduce dataset inventory; dataset may be unsafe or inaccessible."}
 
-    expected = {item.path: (item.size_bytes, item.sha256) for item in passport.payload.files}
-    observed = {item.path: (item.size_bytes, item.sha256) for item in current}
+    expected = {item.path_id: (item.size_bytes, item.sha256) for item in passport.payload.files}
+    observed = {
+        path_identifier(item.path, passport.payload.path_salt): (item.size_bytes, item.sha256)
+        for item in current
+    }
     missing = sorted(set(expected) - set(observed))
     added = sorted(set(observed) - set(expected))
-    changed = sorted(path for path in set(expected) & set(observed) if expected[path] != observed[path])
+    changed = sorted(
+        identifier for identifier in set(expected) & set(observed)
+        if expected[identifier] != observed[identifier]
+    )
     if missing or added or changed:
         return {
             "status": "MODIFIED",
-            "missing_files": missing,
-            "added_files": added,
-            "changed_files": changed,
+            "missing_file_ids": missing,
+            "added_file_ids": added,
+            "changed_file_ids": changed,
         }
+    if inventory_digest(current) != passport.payload.inventory_sha256:
+        return {"status": "MODIFIED", "message": "Current inventory digest does not match passport."}
+
     inspection = passport.payload.inspection
     report_verified = False
     if report_path is not None:
         try:
-            actual_report_hash = hash_file(report_path)
-        except OSError as exc:
-            return {"status": "REPORT_MISMATCH", "message": f"Cannot read report: {exc}"}
-        if inspection.report_sha256 != actual_report_hash:
+            actual_hash = hash_file(report_path)
+            supplied_report = ScanReport.model_validate_json(report_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError, ValidationError) as exc:
+            return {"status": "REPORT_MISMATCH", "message": f"Cannot validate report: {exc}"}
+        if (
+            inspection.report_sha256 != actual_hash
+            or supplied_report.inventory_sha256 != passport.payload.inventory_sha256
+            or supplied_report.path_salt != passport.payload.path_salt
+            or not supplied_report.dataset_stable
+        ):
             return {
                 "status": "REPORT_MISMATCH",
-                "message": "The supplied report does not match the report hash in the passport.",
+                "message": "Report hash, dataset binding, or path pseudonymization does not match passport.",
             }
+        if not {video.path_id for video in supplied_report.videos}.issubset(set(expected)):
+            return {"status": "REPORT_MISMATCH", "message": "Report references files outside signed inventory."}
         report_verified = True
+
     return {
         "status": "INTACT",
         "passport_id": passport.payload.passport_id,
@@ -87,5 +105,6 @@ def verify_passport(
         "inspection_status": inspection.status,
         "inspection_overall": inspection.summary.overall if inspection.summary else None,
         "report_verified": report_verified,
+        "report_verification_required": inspection.report_sha256 is not None and not report_verified,
         "message": "Signature and dataset file inventory are valid. This is not a privacy or consent certification.",
     }

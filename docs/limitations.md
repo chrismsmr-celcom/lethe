@@ -1,14 +1,30 @@
 # Limitations and trust model
 
-Lethe v0.1 is an inspection and evidence tool. It is not a legal compliance certification.
+Lethe is an inspection and evidence tool. It is not a legal compliance certification.
 
 - A scan can only report what its enabled scanners detect in the inspected content.
-- Sampled video inspection is not exhaustive inspection.
-- A clean scan does not prove that a dataset contains no personal information.
-- A file hash proves integrity relative to a recorded digest; it does not prove who created the file.
-- An Ed25519 signature proves that the corresponding private key signed a payload; it does not by itself establish the signer's real-world identity.
-- A signed consent statement proves that the statement was signed, not that consent was genuinely obtained, informed, valid, or legally sufficient.
-- A hash of a consent document binds the referenced bytes; it does not prove the document's authenticity or legal effect.
-- Consent, collection provenance, dataset licensing, and permission for a specific training use are distinct claims.
+- Sampled video inspection is not exhaustive.
+- A no-detections result does not prove that a dataset contains no personal information.
+- YuNet is preferred when its checksum-verified model is installed; otherwise Lethe falls back
+  to the offline Haar detector. Both can miss small, profile, occluded, masked or motion-blurred
+  faces. Published model benchmarks are not a guarantee of recall on a specific robot dataset.
+- Audio is detected as a stream only; speech content is not analysed.
+- Container metadata inspection records tag key names, not tag values.
+- File paths in scan reports and passports are represented by salted identifiers. These are
+  pseudonyms, not anonymization; common paths may be guessed because verification requires the
+  salt to be public.
+- The scan hashes the inventory before and after media inspection. This detects ordinary
+  concurrent changes, but it is not an immutable snapshot and cannot detect a file changed and
+  then restored byte-for-byte between checks.
+- A file hash proves integrity relative to a recorded digest; it does not prove who created it.
+- An Ed25519 signature proves that the corresponding private key signed a payload; it does not
+  establish the signer's real-world identity or authority.
+- A signed consent statement proves that the statement was signed, not that consent was genuinely
+  obtained, informed, valid, or legally sufficient.
+- A hash of a consent document binds the referenced bytes; it does not prove authenticity or
+  legal effect.
+- Consent, collection provenance, dataset licensing, and permission for a specific training use
+  are distinct claims.
 
-Lethe must preserve unknown and unavailable states. It must never convert missing evidence into a positive verification result.
+Lethe must preserve unknown and unavailable states. It must never convert missing evidence into
+a positive verification result.

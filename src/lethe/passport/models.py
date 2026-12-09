@@ -9,7 +9,7 @@ from lethe.scan.models import ScanSummary
 
 
 class FileRecord(StrictModel):
-    path: str
+    path_id: str = Field(pattern=r"^[a-f0-9]{64}$")
     size_bytes: int = Field(ge=0)
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
@@ -52,12 +52,14 @@ class InspectionReference(StrictModel):
 
 
 class PassportPayload(StrictModel):
-    schema_version: Literal["0.2.0"] = "0.2.0"
+    schema_version: Literal["0.3.0"] = "0.3.0"
     passport_id: str
     created_at: str
     lethe_version: str
     dataset: DatasetRecord
     inventory_algorithm: Literal["sha256"] = "sha256"
+    inventory_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    path_salt: str = Field(pattern=r"^[a-f0-9]{32}$")
     files: tuple[FileRecord, ...]
     inspection: InspectionReference = Field(default_factory=InspectionReference)
     provenance: ProvenanceDeclarations = Field(default_factory=ProvenanceDeclarations)
@@ -66,6 +68,7 @@ class PassportPayload(StrictModel):
         "Declarations are claims and are not independently validated by this passport.",
         "A valid signature does not establish the real-world identity or authority of the signer.",
         "Inspection results do not prove the absence of personal or sensitive information.",
+        "File paths are represented by salted hashes, not disclosed in this passport.",
     )
 
 

@@ -1,4 +1,4 @@
-"""Digest of a complete file inventory, used to bind reports to a dataset state."""
+"""Inventory digests and privacy-preserving file identifiers."""
 
 import hashlib
 from collections.abc import Iterable
@@ -16,3 +16,8 @@ def inventory_digest(entries: Iterable[InventoryEntry]) -> str:
             raise LetheError("Inventory digest requires hashed entries")
         rows.append([entry.path, entry.size_bytes, entry.sha256])
     return hashlib.sha256(canonical_bytes(rows)).hexdigest()
+
+
+def path_identifier(relative_path: str, salt: str) -> str:
+    """Return a report-scoped opaque identifier without disclosing a file path."""
+    return hashlib.sha256(f"{salt}\0{relative_path}".encode()).hexdigest()

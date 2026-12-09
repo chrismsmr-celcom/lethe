@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Literal
 
 import typer
 
@@ -12,6 +13,7 @@ from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory
 from lethe.passport import create_passport, verify_passport
 from lethe.scan import SamplingPolicy, ScanReport, render_markdown, run_scan
+from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 
 app = typer.Typer(
     name="lethe",
@@ -19,7 +21,9 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 passport_app = typer.Typer(help="Create and manage signed Dataset Passports.")
+model_app = typer.Typer(help="Download and manage optional, checksum-verified detection models.")
 app.add_typer(passport_app, name="passport")
+app.add_typer(model_app, name="model")
 
 
 @app.command()
@@ -116,6 +120,12 @@ def scan(
     max_frames: int = typer.Option(30, "--max-frames", help="Maximum sampled frames per video."),
     faces: bool = typer.Option(True, "--faces/--no-faces", help="Run face detection."),
     metadata: bool = typer.Option(True, "--metadata/--no-metadata", help="Inspect containers."),
+    face_model: Literal["auto", "haar", "yunet"] = typer.Option(
+        "auto", "--face-model", help="auto prefers installed YuNet, otherwise Haar."
+    ),
+    face_model_path: Path | None = typer.Option(  # noqa: B008
+        None, "--face-model-path", help="Path to the pinned YuNet ONNX model."
+    ),
     fail_on_findings: bool = typer.Option(False, "--fail-on-findings", help="Exit 3 on findings."),
 ) -> None:
     """Sample videos, run privacy scanners, and write a Scan Report (no media is stored)."""
@@ -137,7 +147,8 @@ def scan(
             typer.echo(f"[{number}/{total}] {name}", err=True)
 
         report = run_scan(
-            dataset, policy=policy, faces=faces, metadata=metadata, progress=progress
+            dataset, policy=policy, faces=faces, metadata=metadata, face_model=face_model,
+            face_model_path=face_model_path, progress=progress
         )
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
@@ -179,6 +190,30 @@ def demo(output_dir: Path = typer.Argument(Path("./lethe-demo"))) -> None:  # no
     typer.echo(f"Demo dataset: {dataset}")
     typer.echo(f"Example claims: {output_dir / 'claims.json'}")
     typer.echo("Next: lethe scan, lethe keygen, lethe passport create, lethe verify (see README).")
+
+
+@model_app.command("download")
+def model_download(
+    name: str = typer.Argument("yunet"),
+    output_dir: Path | None = typer.Option(  # noqa: B008
+        None, "--output-dir", help="Directory for the model (default: user cache)."
+    ),
+) -> None:
+    """Download the pinned YuNet face detector model and verify its SHA-256."""
+    if name != "yunet":
+        typer.echo("Only the 'yunet' model is currently supported.", err=True)
+        raise typer.Exit(code=2)
+    try:
+        path = download_yunet_model(output_dir)
+    except (LetheError, OSError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps({
+        "model": "opencv-zoo-yunet-2023mar",
+        "path": str(path),
+        "sha256": YUNET_MODEL_SHA256,
+        "license": "MIT",
+    }, indent=2))
 
 
 @app.command()

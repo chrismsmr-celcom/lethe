@@ -6,16 +6,16 @@ Lethe is an open-source, local-first tool that inspects Physical AI datasets for
 and attaches **signed, verifiable evidence** about what was inspected: file integrity, a sampled
 privacy scan, and provider declarations about provenance and consent.
 
-## Status: v0.2.0 — first testable MVP
+## Status: v0.3.0 — scan and evidence hardening
 
 `scan → passport → verify`, end to end:
 
 - Formats: **LeRobot Dataset v3** and a generic **video folder** (`manifest.json`).
-- `lethe scan`: deterministic frame sampling, face detection (OpenCV Haar, offline), audio-stream
-  detection, sensitive container-tag detection. Produces a Scan Report with counts only — no
-  frames, crops, or tag values are ever stored.
+- `lethe scan`: deterministic frame sampling, face detection (YuNet ONNX when installed, otherwise offline Haar), audio-stream
+  detection, sensitive container-tag detection. Produces a Scan Report with counts, sample indices and salted path IDs — no
+  raw dataset paths, frames, crops, or tag values are stored.
 - `lethe passport create`: signs file inventory + scan summary + declarations (Ed25519, RFC 8785).
-- `lethe verify`: checks signature (against a key *you* supply), file integrity and report hash.
+- `lethe verify`: checks signature (against a key *you* supply), file integrity and optional report binding.
 
 ## Try it in two minutes
 
@@ -39,6 +39,7 @@ Outputs (reports, passports, keys) must live **outside** the dataset directory.
 ## Your own data
 
     pip install -e ".[media]"
+    lethe model download yunet          # optional, one-time, checksum-verified model download
     lethe scan ./my-dataset -o ./out/report.json --interval 2 --max-frames 30
 
 - LeRobot v3: any directory with `meta/info.json` (`codebase_version` v3.x).
@@ -50,7 +51,8 @@ Outputs (reports, passports, keys) must live **outside** the dataset directory.
 
     lethe inspect <dataset>            detect format and print metadata
     lethe inventory <dataset>          list files with SHA-256
-    lethe scan <dataset>               sampled privacy scan -> Scan Report (--fail-on-findings)
+    lethe scan <dataset>               sampled privacy scan -> Scan Report (--face-model auto|haar|yunet)
+    lethe model download yunet         download the pinned YuNet ONNX model (MIT)
     lethe report <report.json>         render a Scan Report as Markdown
     lethe keygen                       generate an Ed25519 key pair
     lethe passport create <dataset>    sign a Dataset Passport
@@ -63,11 +65,15 @@ Outputs (reports, passports, keys) must live **outside** the dataset directory.
 - `INTACT` = valid signature under the key you supplied + files identical to the signed inventory.
   It does **not** mean the data is private, lawful, or consented.
 - A scan result is **never** "clean". The best outcome is `no_detections_in_sample`: faces are
-  detected on sampled frames only, by a detector with limited recall (frontal faces mostly).
+  detected on sampled frames only, by a detector with limited recall. YuNet is preferred when installed; Haar remains the offline fallback.
 - Consent and provenance are **declarations by the provider**, not validated facts.
 - A valid signature proves control of a key, not the identity of its holder.
 
 See `docs/limitations.md`, `docs/scan-report.md`, and `docs/dataset-passport.md`.
+
+The real LeRobot v3 integration test is opt-in. Run the GitHub Actions workflow
+**Real LeRobot v3 integration** to download the public LIBERO spatial suite and exercise
+scan, report, passport and verification against actual Parquet/MP4 files.
 
 ## Not implemented yet
 

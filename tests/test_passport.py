@@ -26,6 +26,9 @@ def test_passport_round_trip_and_tamper_detection(tmp_path: Path) -> None:
     public_key = tmp_path / "public.pem"
     generate_keypair(private_key, public_key)
     passport = create_passport(dataset, private_key)
+    serialized = passport.model_dump_json()
+    assert "file-000.parquet" not in serialized
+    assert '"path_id"' in serialized
     passport_path = tmp_path / "passport.json"
     passport_path.write_text(passport.model_dump_json(indent=2), encoding="utf-8")
 
@@ -36,7 +39,7 @@ def test_passport_round_trip_and_tamper_detection(tmp_path: Path) -> None:
     (dataset / "data" / "chunk-000" / "file-000.parquet").write_bytes(b"tampered")
     result = verify_passport(passport_path, dataset, public_key)
     assert result["status"] == "MODIFIED"
-    assert "data/chunk-000/file-000.parquet" in result["changed_files"]
+    assert len(result["changed_file_ids"]) == 1
 
 
 def test_wrong_trusted_key_is_rejected(tmp_path: Path) -> None:
@@ -89,3 +92,19 @@ def test_verify_cli_returns_nonzero_for_tampering(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, ["verify", str(passport_path), str(dataset), "--pubkey", str(public_key)])
     assert result.exit_code == 1
     assert json.loads(result.output)["status"] == "MODIFIED"
+
+
+def test_missing_file_is_reported_without_disclosing_path(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path / "dataset")
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    generate_keypair(private_key, public_key)
+    passport = create_passport(dataset, private_key)
+    passport_path = tmp_path / "passport.json"
+    passport_path.write_text(passport.model_dump_json(), encoding="utf-8")
+    (dataset / "data" / "chunk-000" / "file-000.parquet").unlink()
+
+    result = verify_passport(passport_path, dataset, public_key)
+    assert result["status"] == "MODIFIED"
+    assert len(result["missing_file_ids"]) == 1
+    assert "file-000.parquet" not in json.dumps(result)

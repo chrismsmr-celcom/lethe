@@ -10,6 +10,7 @@ from lethe.core.errors import PassportError
 from lethe.crypto.signing import load_private_key, public_key_id, sign_payload
 from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory, hash_file, inventory_digest
+from lethe.inventory.digest import path_identifier
 from lethe.passport.models import (
     ConsentDeclarations,
     DatasetPassport,
@@ -39,39 +40,49 @@ def create_passport(
                 raise PassportError("Passport inputs/outputs must be outside the dataset directory")
 
     inventory = build_inventory(root, hash_files=True)
-    files = tuple(
-        FileRecord(path=item.path, size_bytes=item.size_bytes, sha256=item.sha256 or "")
-        for item in inventory
-    )
+    current_digest = inventory_digest(inventory)
     inspection = InspectionReference()
     if report_path is not None:
         if not report_path.is_file():
-            raise PassportError(f"Inspection report does not exist: {report_path}")
+            raise PassportError("Inspection report does not exist")
         try:
             report = ScanReport.model_validate_json(report_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, ValueError) as exc:
-            raise PassportError(f"Invalid scan report: {report_path}") from exc
-        if report.inventory_sha256 != inventory_digest(inventory):
-            raise PassportError(
-                "Scan report does not match the current dataset files; re-run `lethe scan`."
-            )
+            raise PassportError("Invalid scan report") from exc
+        if report.inventory_sha256 != current_digest:
+            raise PassportError("Scan report does not match current dataset files; re-run scan.")
+        if not report.dataset_stable:
+            raise PassportError("Scan report detected dataset changes during inspection; re-run scan.")
+        path_salt = report.path_salt
         inspection = InspectionReference(
-            # A sampled scan is never exhaustive, so it is recorded as partial evidence.
-            status="partial",
-            report_path=report_path.name,
+            status="complete" if report.summary.complete else "partial",
+            report_path=None,
             report_sha256=hash_file(report_path),
             summary=report.summary,
         )
+    else:
+        path_salt = uuid.uuid4().hex
+
+    files = tuple(
+        FileRecord(
+            path_id=path_identifier(item.path, path_salt),
+            size_bytes=item.size_bytes,
+            sha256=item.sha256 or "",
+        )
+        for item in inventory
+    )
 
     provenance = ProvenanceDeclarations()
     consent = ConsentDeclarations()
     if claims_path is not None:
         try:
             claims = json.loads(claims_path.read_text(encoding="utf-8"))
+            if not isinstance(claims, dict):
+                raise TypeError("claims root must be an object")
             provenance = ProvenanceDeclarations.model_validate(claims.get("provenance", {}))
             consent = ConsentDeclarations.model_validate(claims.get("consent", {}))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError, ValueError) as exc:
-            raise PassportError(f"Invalid claims file: {claims_path}") from exc
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError, TypeError, ValueError) as exc:
+            raise PassportError("Invalid claims file") from exc
 
     payload = PassportPayload(
         passport_id=str(uuid.uuid4()),
@@ -84,6 +95,8 @@ def create_passport(
             fps=descriptor.fps,
             features=descriptor.features,
         ),
+        inventory_sha256=current_digest,
+        path_salt=path_salt,
         files=files,
         inspection=inspection,
         provenance=provenance,

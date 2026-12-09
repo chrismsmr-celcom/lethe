@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+- Fail closed when planned video samples cannot all be decoded.
+- Sampling interval is a target; maximum-frame thinning is explicit.
+- Scan reports and passports use salted opaque file-path identifiers.
+- Compare inventory hashes before and after scanning and mark changed datasets partial.
+- Scan Report schema 0.2.0; Dataset Passport schema 0.3.0.
+- Add adversarial scan tests and an opt-in integration workflow for a real LeRobot v3 dataset.
+
 ## 0.2.0
 - `lethe scan`: sampling, face detection (OpenCV Haar), audio-stream and sensitive-tag detection.
 - Scan Report v0.1.0 (counts only), Markdown rendering, `lethe report`.

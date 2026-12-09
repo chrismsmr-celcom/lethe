@@ -20,3 +20,9 @@ def test_unrelated_manifest_is_not_guessed(tmp_path: Path) -> None:
     (tmp_path / "manifest.json").write_text(json.dumps({"name": "x"}), encoding="utf-8")
     with pytest.raises(DatasetDetectionError):
         detect_dataset(tmp_path)
+
+
+def test_malformed_manifest_is_rejected(tmp_path: Path) -> None:
+    (tmp_path / "manifest.json").write_text("{not-json", encoding="utf-8")
+    with pytest.raises(DatasetDetectionError):
+        detect_dataset(tmp_path)
