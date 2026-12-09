@@ -112,7 +112,7 @@ class TabularFileResult(StrictModel):
     findings: tuple[TabularFinding, ...] = ()
 
 class ScanReport(StrictModel):
-    schema_version: Literal["0.3.0"] = "0.3.0"
+    schema_version: Literal["0.2.0", "0.3.0"] = "0.3.0"
     report_id: str
     created_at: str
     lethe_version: str
