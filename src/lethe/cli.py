@@ -61,7 +61,7 @@ def inventory(
 
 @app.command()
 def keygen(
-    output_dir: Path = typer.Option(Path("./lethe-keys"), "--output-dir", "-o"),
+    output_dir: Path = typer.Option(Path("./lethe-keys"), "--output-dir", "-o"),  # noqa: B008
 ) -> None:
     """Generate a local Ed25519 key pair. Keep the private key secret."""
     private_path = output_dir / "lethe-ed25519-private.pem"
@@ -82,10 +82,10 @@ def keygen(
 @passport_app.command("create")
 def passport_create(
     dataset: Path,
-    private_key: Path = typer.Option(..., "--private-key", "-k"),
-    output: Path = typer.Option(Path("lethe-passport.json"), "--output", "-o"),
-    report: Path | None = typer.Option(None, "--report", help="Optional existing inspection report to hash."),
-    claims: Path | None = typer.Option(None, "--claims", help="Optional JSON file with provenance and consent declarations."),
+    private_key: Path = typer.Option(..., "--private-key", "-k"),  # noqa: B008
+    output: Path = typer.Option(Path("lethe-passport.json"), "--output", "-o"),  # noqa: B008
+    report: Path | None = typer.Option(None, "--report", help="Optional existing inspection report to hash."),  # noqa: B008
+    claims: Path | None = typer.Option(None, "--claims", help="Optional JSON file with provenance and consent declarations."),  # noqa: B008
 ) -> None:
     """Create a signed passport for a dataset."""
     try:
@@ -115,7 +115,7 @@ def schema() -> None:
 def verify(
     passport_file: Path,
     dataset: Path,
-    public_key: Path = typer.Option(..., "--pubkey", "-k"),
+    public_key: Path = typer.Option(..., "--pubkey", "-k"),  # noqa: B008
 ) -> None:
     """Verify passport signature and compare the dataset file inventory."""
     result = verify_passport(passport_file, dataset, public_key)
