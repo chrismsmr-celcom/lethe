@@ -47,6 +47,8 @@ def _scan_frames(
         last = wanted[-1]
         sampled: list[int] = []
         face_counts: list[int] = []
+        active_detector = detector
+        face_error: str | None = None
         index = 0
         while index <= last:
             if not capture.grab():
@@ -55,8 +57,12 @@ def _scan_frames(
                 ok, frame = capture.retrieve()
                 if ok:
                     sampled.append(index)
-                    if detector is not None:
-                        face_counts.append(detector.count_faces(frame))
+                    if active_detector is not None:
+                        try:
+                            face_counts.append(active_detector.count_faces(frame))
+                        except Exception as exc:
+                            face_error = type(exc).__name__
+                            active_detector = None
             index += 1
 
         readable = bool(sampled)
@@ -80,6 +86,7 @@ def _scan_frames(
             ),
             "sampled_frame_indices": tuple(sampled),
             "face_counts": face_counts,
+            "face_error": face_error,
         }
     except cv2.error:
         return {"readable": False, "sampling_complete": False, "planned_sample_count": 0}
@@ -144,15 +151,32 @@ def run_scan(
 
     results: list[VideoResult] = []
     meta_failures = 0
+    meta_unexpected_failures = 0
     incomplete_decodes = 0
     for number, entry in enumerate(videos_entries, start=1):
         if progress:
             progress(number, len(videos_entries), entry.path)
         path = descriptor.root / entry.path
         frames = _scan_frames(cv2, path, policy, detector)
-        info: ContainerInfo | None = inspect_container(path) if meta_enabled else None
-        if meta_enabled and info is None:
-            meta_failures += 1
+        info: ContainerInfo | None = None
+        if meta_enabled:
+            try:
+                info = inspect_container(path)
+            except Exception as exc:
+                meta_unexpected_failures += 1
+                meta_error_type = type(exc).__name__
+            else:
+                if info is None:
+                    meta_failures += 1
+
+        if frames.get("face_error") and face_result.status == "completed":
+            face_result = face_result.model_copy(
+                update={
+                    "status": "failed",
+                    "detail": f"Face detector raised {frames['face_error']}; remaining face checks were stopped.",
+                }
+            )
+            detector = None
 
         readable = bool(frames["readable"])
         sampling_complete = bool(frames.get("sampling_complete", False))
@@ -160,7 +184,12 @@ def run_scan(
             incomplete_decodes += 1
         counts: list[int] = frames.get("face_counts", [])
         if face_result.status != "completed":
-            outcome = "unavailable" if face_result.status == "unavailable" else "not_run"
+            if face_result.status == "unavailable":
+                outcome = "unavailable"
+            elif face_result.status == "failed":
+                outcome = "failed"
+            else:
+                outcome = "not_run"
         elif not readable:
             outcome = "unreadable"
         elif any(counts):
@@ -199,7 +228,14 @@ def run_scan(
                 ),
             }
         )
-    if meta_result.status == "completed" and meta_failures:
+    if meta_result.status == "completed" and meta_unexpected_failures:
+        meta_result = meta_result.model_copy(
+            update={
+                "status": "failed",
+                "detail": f"Metadata scanner raised {meta_error_type}; affected containers were not inspected.",
+            }
+        )
+    elif meta_result.status == "completed" and meta_failures:
         meta_result = meta_result.model_copy(
             update={"status": "partial", "detail": f"{meta_failures} container(s) unreadable."}
         )
