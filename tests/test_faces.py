@@ -86,3 +86,8 @@ def test_auto_detector_falls_back_to_haar_when_model_is_not_installed(
     monkeypatch.setattr(faces, "default_yunet_model_path", lambda: tmp_path / "missing.onnx")
     monkeypatch.setattr(faces, "HaarFaceDetector", FakeHaar)
     assert faces.create_face_detector("auto").name == "haar"
+
+
+def test_auto_detector_rejects_an_explicit_missing_model_path(tmp_path: Path) -> None:
+    with pytest.raises(MediaDependencyError, match="not installed"):
+        faces.create_face_detector("auto", tmp_path / "missing.onnx")
