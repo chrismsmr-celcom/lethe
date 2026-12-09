@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a reproducible bug in Lethe
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach private datasets, identifiable recordings, credentials, private keys, or unredacted reports. Use a small synthetic reproducer.
+  - type: input
+    id: version
+    attributes:
+      label: Lethe version or commit
+      placeholder: "0.4.0 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, operating system, and relevant optional extras.
+      placeholder: "Python 3.11, Ubuntu 24.04, demo + parquet"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command or minimal reproducer
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Redact paths, personal data, tokens, and keys.
+    validations:
+      required: false
