@@ -55,7 +55,7 @@ def create_passport(
             raise PassportError("Scan report detected dataset changes during inspection; re-run scan.")
         path_salt = report.path_salt
         inspection = InspectionReference(
-            status="partial",
+            status="complete" if report.summary.complete else "partial",
             report_path=None,
             report_sha256=hash_file(report_path),
             summary=report.summary,
