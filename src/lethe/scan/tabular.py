@@ -26,8 +26,8 @@ IDENTITY_TERMS = re.compile(
     r"(?:_?(?:id|name|identifier))?(?:$|[._-])",
     re.IGNORECASE,
 )
-CONTACT_TERMS = re.compile(r"(email|e_mail|phone|telephone|mobile|contact|address)", re.I)
-LOCATION_TERMS = re.compile(r"(gps|latitude|longitude|geolocation|geo_location|home_address)", re.I)
+CONTACT_TERMS = re.compile(r"(email|e_mail|phone|telephone|mobile|contact|address)", re.IGNORECASE)
+LOCATION_TERMS = re.compile(r"(gps|latitude|longitude|geolocation|geo_location|home_address)", re.IGNORECASE)
 
 
 def _iter_scalar_strings(value: Any):
