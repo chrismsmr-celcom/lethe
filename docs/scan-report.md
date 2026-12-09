@@ -1,4 +1,4 @@
-# Scan Report v0.2.0
+# Scan Report v0.3.0
 
 Produced by Lethe scan. The report records what was inspected and what was found.
 
@@ -39,6 +39,14 @@ Lethe hashes the inventory before scanning and again after scanning. A changed i
 the report unstable and enabled scanners partial. This detects files added, removed or modified
 during the scan. It cannot detect a file changed and then restored byte-for-byte between checks;
 this is not an immutable filesystem snapshot.
+
+## Parquet tabular inspection
+
+LeRobot v3 datasets are inspected with the optional PyArrow dependency (`pip install -e ".[parquet]"`). Rows are streamed in bounded batches, with a default maximum of 250,000 rows per file. The report records opaque file IDs, row counts, column names, categories, severities, and aggregate string-pattern match counts. It never stores cell values.
+
+Column names suggesting email/phone/contact, geographic location, or person/operator identifiers are flagged for review. Email-, phone-, and IP-like strings are counted without retaining matched values. Names such as `observation.state`, `action`, `joint`, `pose`, and `trajectory` are categorized as `motion_or_control_data` with review severity: robot motion data can reveal behaviour, but the presence of such a column does not establish that it identifies a person.
+
+A file is partial if it cannot be read or the row cap is reached. The scanner does not infer identity from numeric trajectories, perform semantic analysis of arbitrary numeric arrays, or inspect point clouds, meshes, depth maps, or 3D geometry.
 
 ## Per-video face outcome
 
