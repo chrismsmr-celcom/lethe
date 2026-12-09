@@ -51,7 +51,7 @@ def verify_passport(
     try:
         descriptor = detect_dataset(dataset_root)
         current = build_inventory(descriptor.root, hash_files=True)
-    except (LetheError, OSError, ValueError) as exc:
+    except (LetheError, OSError, ValueError):
         return {"status": "MODIFIED", "message": "Cannot reproduce dataset inventory; dataset may be unsafe or inaccessible."}
 
     expected = {item.path_id: (item.size_bytes, item.sha256) for item in passport.payload.files}
