@@ -20,4 +20,4 @@ def inventory_digest(entries: Iterable[InventoryEntry]) -> str:
 
 def path_identifier(relative_path: str, salt: str) -> str:
     """Return a report-scoped opaque identifier without disclosing a file path."""
-    return hashlib.sha256(f"{salt}\0{relative_path}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{salt}\0{relative_path}".encode()).hexdigest()
