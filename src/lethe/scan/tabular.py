@@ -1,7 +1,7 @@
 """Bounded Parquet inspection for LeRobot tabular data.
 
-The scanner stores schema-level signals and aggregate pattern counts only. It never
-stores cell values or complete dataset paths in the report.
+Only schema signals and aggregate pattern counts are retained. Cell values and
+raw relative paths are never written to the report.
 """
 
 from __future__ import annotations
@@ -10,6 +10,9 @@ import ipaddress
 import re
 from pathlib import Path
 from typing import Any
+
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from lethe.inventory.digest import path_identifier
 from lethe.scan.models import ScannerResult, TabularFileResult, TabularFinding
@@ -28,57 +31,6 @@ IDENTITY_TERMS = re.compile(
 )
 CONTACT_TERMS = re.compile(r"(email|e_mail|phone|telephone|mobile|contact|address)", re.I)
 LOCATION_TERMS = re.compile(r"(gps|latitude|longitude|geolocation|geo_location|home_address)", re.I)
-
-
-"""Bounded Parquet inspection for LeRobot tabular data.
-
-The scanner stores schema-level signals and aggregate pattern counts only. It never
-stores cell values or complete dataset paths in the report.
-"""
-
-from __future__ import annotations
-
-import ipaddress
-import re
-from pathlib import Path
-from typing import Any
-
-from lethe.inventory.digest import path_identifier
-from lethe.scan.models import ScannerResult, TabularFileResult, TabularFinding
-
-EMAIL_RE = re.compile(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
-PHONE_RE = re.compile(r"(?<!\\w)(?:\\+?\\d[\\d ().-]{7,}\\d)(?!\\w)")
-MOTION_TERMS = re.compile(
-    r"(?:^|[._-])(state|action|joint|pose|trajectory|position|velocity|acceleration|"
-    r"rotation|orientation|qpos|qvel|end_effector|ee_pose)(?:$|[._-])",
-    re.IGNORECASE,
-)
-IDENTITY_TERMS = re.compile(
-    r"(?:^|[._-])(person|human|operator|participant|subject|user|customer|patient)"
-    r"(?:_?(?:id|name|identifier))?(?:$|[._-])",
-    re.IGNORECASE,
-)
-CONTACT_TERMS = re.compile(r"(email|e_mail|phone|telephone|mobile|contact|address)", re.I)
-LOCATION_TERMS = re.compile(r"(gps|latitude|longitude|geolocation|geo_location|home_address)", re.I)
-
-
-class TabularFinding(StrictModel):
-    column: str
-    category: str
-    severity: str
-    schema_match: bool = False
-    value_matches: int = Field(default=0, ge=0)
-    note: str
-
-
-class TabularFileResult(StrictModel):
-    path_id: str = Field(pattern=r"^[a-f0-9]{64}$")
-    readable: bool
-    rows_total: int | None = Field(default=None, ge=0)
-    rows_examined: int = Field(default=0, ge=0)
-    scan_complete: bool
-    columns_inspected: int = Field(default=0, ge=0)
-    findings: tuple[TabularFinding, ...] = ()
 
 
 def _iter_scalar_strings(value: Any):
@@ -136,18 +88,6 @@ def scan_parquet_files(
             ),
             (),
         )
-    try:
-        import pyarrow as pa\n        import pyarrow.parquet as pq
-    except ImportError:
-        return (
-            ScannerResult(
-                name="parquet-tabular",
-                version="-",
-                status="unavailable",
-                detail="Install the optional dependency with: pip install -e ".[parquet]".",
-            ),
-            (),
-        )
 
     results: list[TabularFileResult] = []
     failures = 0
@@ -164,8 +104,12 @@ def scan_parquet_files(
                 if classification:
                     category, severity, note = classification
                     findings[(name, category)] = {
-                        "column": name, "category": category, "severity": severity,
-                        "schema_match": True, "value_matches": 0, "note": note,
+                        "column": name,
+                        "category": category,
+                        "severity": severity,
+                        "schema_match": True,
+                        "value_matches": 0,
+                        "note": note,
                     }
 
             rows_examined = 0
@@ -188,29 +132,36 @@ def scan_parquet_files(
                                 key = (name, category)
                                 record = findings.setdefault(
                                     key,
-                                    {"column": name, "category": category, "severity": severity,
-                                     "schema_match": False, "value_matches": 0, "note": note},
+                                    {
+                                        "column": name,
+                                        "category": category,
+                                        "severity": severity,
+                                        "schema_match": False,
+                                        "value_matches": 0,
+                                        "note": note,
+                                    },
                                 )
                                 record["value_matches"] += 1
                 rows_examined += take
                 if take < batch.num_rows:
                     break
 
-            complete = rows_examined == parquet_file.metadata.num_rows
+            rows_total = parquet_file.metadata.num_rows
+            complete = rows_examined == rows_total
             if not complete:
                 capped += 1
             results.append(
                 TabularFileResult(
                     path_id=path_identifier(entry.path, path_salt),
                     readable=True,
-                    rows_total=parquet_file.metadata.num_rows,
+                    rows_total=rows_total,
                     rows_examined=rows_examined,
                     scan_complete=complete,
                     columns_inspected=len(names),
                     findings=tuple(TabularFinding(**item) for item in findings.values()),
                 )
             )
-        except Exception as exc:  # noqa: BLE001 - malformed Parquet must not abort other files
+        except Exception:  # noqa: BLE001 - malformed Parquet must not abort other files
             failures += 1
             results.append(
                 TabularFileResult(
