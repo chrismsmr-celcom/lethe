@@ -95,3 +95,23 @@ def test_cli_inventory_outputs_hashes(tmp_path: Path) -> None:
     payload = json.loads(result.output)
     assert payload["file_count"] >= 3
     assert all(item["sha256"] for item in payload["files"])
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("features", [], "features.*object"),
+        ("fps", "not-a-number", "fps.*numeric"),
+        ("fps", 0, "fps.*greater than zero"),
+    ],
+)
+def test_rejects_malformed_metadata_fields(
+    tmp_path: Path, field: str, value: object, message: str
+) -> None:
+    root = make_lerobot_dataset(tmp_path / "dataset")
+    info_path = root / "meta" / "info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    info[field] = value
+    info_path.write_text(json.dumps(info), encoding="utf-8")
+    with pytest.raises(DatasetValidationError, match=message):
+        detect_dataset(root)
