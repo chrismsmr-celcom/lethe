@@ -11,9 +11,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-import pyarrow as pa
-import pyarrow.parquet as pq
-
 from lethe.inventory.digest import path_identifier
 from lethe.scan.models import ScannerResult, TabularFileResult, TabularFinding
 
@@ -85,6 +82,20 @@ def scan_parquet_files(
                 version="1",
                 status="partial",
                 detail="LeRobot dataset contains no Parquet files to inspect.",
+            ),
+            (),
+        )
+
+    try:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+    except ImportError:
+        return (
+            ScannerResult(
+                name="parquet-tabular",
+                version="-",
+                status="unavailable",
+                detail='Install the optional dependency with: pip install -e ".[parquet]".',
             ),
             (),
         )
