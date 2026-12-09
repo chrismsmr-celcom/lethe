@@ -18,19 +18,14 @@ def render_markdown(report: ScanReport) -> str:
         "",
         f"**Result:** {_HEADLINES[s.overall]}",
         "",
+        f"- Dataset format: {report.dataset.format} {report.dataset.format_version} ({report.file_count} files)",
+        f"- Inventory digest: {report.inventory_sha256}",
+        f"- Dataset stable during scan: {'yes' if report.dataset_stable else 'NO'}",
+        f"- Report ID: {report.report_id} — created {report.created_at} with Lethe {report.lethe_version}",
         (
-            f"- Dataset: `{report.dataset.format}` {report.dataset.format_version} "
-            f"({report.file_count} files)"
-        ),
-        f"- Inventory digest: `{report.inventory_sha256}`",
-        (
-            f"- Report ID: `{report.report_id}` — created {report.created_at} "
-            f"with Lethe {report.lethe_version}"
-        ),
-        (
-            f"- Sampling: {report.sampling.strategy}, every {report.sampling.interval_seconds}s, "
+            f"- Sampling target interval: {report.sampling.interval_seconds}s; "
             f"{report.sampling.min_frames_per_video}–{report.sampling.max_frames_per_video} "
-            f"frames per video (coverage of frames: {coverage})"
+            f"frames per video (actual coverage: {coverage})"
         ),
         "",
         "## Summary",
@@ -46,19 +41,28 @@ def render_markdown(report: ScanReport) -> str:
         "| --- | --- | --- | --- |",
     ]
     for scanner in report.scanners:
-        lines.append(f"| {scanner.name} | {scanner.version} | {scanner.status} | "
-                     f"{scanner.detail or ''} |")
+        lines.append(
+            f"| {scanner.name} | {scanner.version} | {scanner.status} | "
+            f"{scanner.detail or ''} |"
+        )
     lines += ["", "## Videos", ""]
     if report.videos:
         lines += [
-            "| Video | Faces | Frames with faces | Audio | Sensitive tags |",
-            "| --- | --- | --- | --- | --- |",
+            "| Video ID | Sampling | Faces | Frames with faces | Audio | Sensitive tags |",
+            "| --- | --- | --- | --- | --- | --- |",
         ]
-        for v in report.videos:
-            audio = "unknown" if v.has_audio is None else ("yes" if v.has_audio else "no")
-            tags = ", ".join(v.sensitive_metadata_keys) or "-"
-            lines.append(f"| `{v.path}` | {v.face_outcome} | {v.frames_with_faces}/"
-                         f"{len(v.sampled_frame_indices)} | {audio} | {tags} |")
+        for video in report.videos:
+            audio = "unknown" if video.has_audio is None else ("yes" if video.has_audio else "no")
+            tags = ", ".join(video.sensitive_metadata_keys) or "-"
+            sampling = (
+                f"{len(video.sampled_frame_indices)}/{video.planned_sample_count} samples"
+                if video.sampling_complete
+                else f"PARTIAL {len(video.sampled_frame_indices)}/{video.planned_sample_count}"
+            )
+            lines.append(
+                f"| {video.path_id[:12]} | {sampling} | {video.face_outcome} | "
+                f"{video.frames_with_faces}/{len(video.sampled_frame_indices)} | {audio} | {tags} |"
+            )
     else:
         lines.append("_No videos._")
     lines += ["", "## Limitations", ""] + [f"- {item}" for item in report.limitations] + [""]
