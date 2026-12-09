@@ -12,8 +12,9 @@ privacy scan, and provider declarations about provenance and consent.
 
 - Formats: **LeRobot Dataset v3** and a generic **video folder** (`manifest.json`).
 - `lethe scan`: deterministic frame sampling, face detection (YuNet ONNX when installed, otherwise offline Haar), audio-stream
-  detection, sensitive container-tag detection. Produces a Scan Report with counts, sample indices and salted path IDs — no
-  raw dataset paths, frames, crops, or tag values are stored.
+  detection, sensitive container-tag detection, and bounded LeRobot Parquet inspection. The Parquet scanner checks schema labels
+  and selected string patterns for contact/location/identity signals, and flags motion/control columns for review. Reports contain
+  aggregate counts and column names only — never cell values or raw dataset paths.
 - `lethe passport create`: signs file inventory + scan summary + declarations (Ed25519, RFC 8785).
 - `lethe verify`: checks signature (against a key *you* supply), file integrity and optional report binding.
 
@@ -38,7 +39,7 @@ Outputs (reports, passports, keys) must live **outside** the dataset directory.
 
 ## Your own data
 
-    pip install -e ".[media]"
+    pip install -e ".[media,parquet]"
     lethe model download yunet          # optional, one-time, checksum-verified model download
     lethe scan ./my-dataset -o ./out/report.json --interval 2 --max-frames 30
 
@@ -74,6 +75,12 @@ See `docs/limitations.md`, `docs/scan-report.md`, and `docs/dataset-passport.md`
 The real LeRobot v3 integration test is opt-in. Run the GitHub Actions workflow
 **Real LeRobot v3 integration** to download the public LIBERO spatial suite and exercise
 scan, report, passport and verification against actual Parquet/MP4 files.
+
+## Parquet privacy scope
+
+The optional `parquet` extra installs PyArrow. On LeRobot v3 datasets, Lethe streams Parquet rows in bounded batches (default cap: 250,000 rows per file), inspects column names and selected string values, and reports aggregate match counts. `observation.state`, `action`, joint, pose and trajectory columns are marked for human review as motion/control data; they are not automatically called personal data. A capped, unreadable, or unavailable scan is reported as partial/unavailable, never as a negative result.
+
+This is an initial signal scanner, not semantic understanding of trajectories. It does not infer a person's identity from joint values, classify numeric coordinates by themselves, or inspect point clouds, meshes, depth maps, or robot geometry.
 
 ## Not implemented yet
 
