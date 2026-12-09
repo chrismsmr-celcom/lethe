@@ -23,6 +23,7 @@ from lethe.scan.models import (
     summarize,
 )
 from lethe.scan.sampling import sample_indices
+from lethe.scan.tabular import scan_parquet_files
 
 VIDEO_EXTENSIONS = frozenset({".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi"})
 Progress = Callable[[int, int, str], None]
@@ -104,6 +105,7 @@ def run_scan(
     face_model: Literal["auto", "haar", "yunet"] = "auto",
     face_model_path: Path | None = None,
     progress: Progress | None = None,
+    tabular: bool = True,
 ) -> ScanReport:
     policy = policy or SamplingPolicy()
     cv2 = import_cv2()
@@ -111,6 +113,18 @@ def run_scan(
     inventory = build_inventory(descriptor.root, hash_files=True)
     videos_entries = [e for e in inventory if Path(e.path).suffix.lower() in VIDEO_EXTENSIONS]
     path_salt = uuid.uuid4().hex
+    tabular_result: ScannerResult | None = None
+    tabular_files = ()
+    if descriptor.format == "lerobot":
+        if tabular:
+            tabular_result, tabular_files = scan_parquet_files(
+                descriptor.root, inventory, path_salt=path_salt
+            )
+        else:
+            tabular_result = ScannerResult(
+                name="parquet-tabular", version="-", status="not_run",
+                detail="Disabled by user.",
+            )
 
     if not faces:
         face_result = ScannerResult(
@@ -251,7 +265,10 @@ def run_scan(
     except (LetheError, OSError, ValueError):
         dataset_stable = False
     if not dataset_stable:
-        for name, result in (("face", face_result), ("metadata", meta_result)):
+        stability_results = [("face", face_result), ("metadata", meta_result)]
+        if tabular_result is not None:
+            stability_results.append(("tabular", tabular_result))
+        for name, result in stability_results:
             if result.status == "completed":
                 updated = result.model_copy(
                     update={
@@ -261,11 +278,16 @@ def run_scan(
                 )
                 if name == "face":
                     face_result = updated
-                else:
+                elif name == "metadata":
                     meta_result = updated
+                else:
+                    tabular_result = updated
 
-    scanners = (face_result, meta_result)
+    scanners = (face_result, meta_result) + ((tabular_result,) if tabular_result else ())
     videos = tuple(results)
+    summary = summarize(videos, scanners)
+    if any(file.findings for file in tabular_files):
+        summary = summary.model_copy(update={"overall": "findings_detected"})
     return ScanReport(
         report_id=str(uuid.uuid4()),
         created_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
@@ -278,5 +300,6 @@ def run_scan(
         sampling=policy,
         scanners=scanners,
         videos=videos,
-        summary=summarize(videos, scanners),
+        tabular_files=tabular_files,
+        summary=summary,
     )

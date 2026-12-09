@@ -36,6 +36,11 @@ def test_real_lerobot_v3_dataset_end_to_end(tmp_path: Path) -> None:
     assert report.dataset_stable is True
     assert report.videos
     assert any(video.readable and video.sampled_frame_indices for video in report.videos)
+    tabular_scanner = next(scanner for scanner in report.scanners if scanner.name == "parquet-tabular")
+    assert tabular_scanner.status == "completed"
+    assert report.tabular_files
+    assert any(item.rows_examined > 0 for item in report.tabular_files)
+    assert any(finding.category == "motion_or_control_data" for item in report.tabular_files for finding in item.findings)
     face_scanner = next(scanner for scanner in report.scanners if scanner.name == "face-detection")
     assert face_scanner.status in {"completed", "partial"}
     assert "yunet" in face_scanner.version.lower()

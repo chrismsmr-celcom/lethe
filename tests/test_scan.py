@@ -12,6 +12,7 @@ import numpy as np
 from lethe.demo import create_demo_dataset
 from lethe.scan import SamplingPolicy, render_markdown, run_scan
 from lethe.scan.metadata import is_sensitive_key
+from lethe.scan.models import ScanReport
 
 
 def write_video(path: Path, frames: int = 30, size: tuple[int, int] = (160, 120)) -> None:
@@ -217,3 +218,14 @@ def test_unexpected_metadata_scanner_exception_is_failed(
     assert report.scanners[1].status == "failed"
     assert "MetadataCrash" in (report.scanners[1].detail or "")
     assert report.summary.complete is False
+
+
+def test_legacy_scan_report_v0_2_remains_readable(tmp_path: Path) -> None:
+    root = make_folder(tmp_path / "legacy")
+    write_video(root / "clip.mp4")
+    payload = run_scan(root, face_detector=FakeDetector(0)).model_dump(mode="json")
+    payload["schema_version"] = "0.2.0"
+    payload.pop("tabular_files", None)
+    parsed = ScanReport.model_validate(payload)
+    assert parsed.schema_version == "0.2.0"
+    assert parsed.tabular_files == ()

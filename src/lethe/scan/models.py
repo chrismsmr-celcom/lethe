@@ -28,6 +28,9 @@ DEFAULT_LIMITATIONS: tuple[str, ...] = (
     "Audio is detected as a stream only; speech content is not analysed.",
     "Metadata inspection lists tag key names only; tag values are not stored in this report.",
     "File identifiers are salted hashes of relative paths; they are not reversible by this report.",
+    "Parquet scanning checks schema labels and selected string patterns only; it does not infer identity from numeric trajectories.",
+    "Motion and robot-control columns are flagged for review, not classified as personal data by themselves.",
+    "Parquet values are streamed in bounded batches; reports contain aggregate counts and column names, never cell values.",
     "No OCR, license-plate, screen-text or object-level privacy scanning is performed.",
     "This report is evidence of what was inspected, not a privacy or legal certification.",
 )
@@ -90,8 +93,26 @@ class ReportDataset(StrictModel):
     format_version: str
 
 
+class TabularFinding(StrictModel):
+    column: str
+    category: str
+    severity: str
+    schema_match: bool = False
+    value_matches: int = Field(default=0, ge=0)
+    note: str
+
+
+class TabularFileResult(StrictModel):
+    path_id: str = Field(pattern=r"^[a-f0-9]{64}$")
+    readable: bool
+    rows_total: int | None = Field(default=None, ge=0)
+    rows_examined: int = Field(default=0, ge=0)
+    scan_complete: bool
+    columns_inspected: int = Field(default=0, ge=0)
+    findings: tuple[TabularFinding, ...] = ()
+
 class ScanReport(StrictModel):
-    schema_version: Literal["0.2.0"] = "0.2.0"
+    schema_version: Literal["0.2.0", "0.3.0"] = "0.3.0"
     report_id: str
     created_at: str
     lethe_version: str
@@ -103,6 +124,7 @@ class ScanReport(StrictModel):
     sampling: SamplingPolicy
     scanners: tuple[ScannerResult, ...]
     videos: tuple[VideoResult, ...]
+    tabular_files: tuple[TabularFileResult, ...] = ()
     summary: ScanSummary
     limitations: tuple[str, ...] = DEFAULT_LIMITATIONS
 

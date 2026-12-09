@@ -127,6 +127,7 @@ def scan(
         None, "--face-model-path", help="Path to the pinned YuNet ONNX model."
     ),
     fail_on_findings: bool = typer.Option(False, "--fail-on-findings", help="Exit 3 on findings."),
+    tabular: bool = typer.Option(True, "--tabular/--no-tabular", help="Inspect LeRobot Parquet data (requires the parquet extra)."),
 ) -> None:
     """Sample videos, run privacy scanners, and write a Scan Report (no media is stored)."""
     try:
@@ -148,7 +149,7 @@ def scan(
 
         report = run_scan(
             dataset, policy=policy, faces=faces, metadata=metadata, face_model=face_model,
-            face_model_path=face_model_path, progress=progress
+            face_model_path=face_model_path, progress=progress, tabular=tabular
         )
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(report.model_dump_json(indent=2), encoding="utf-8")

@@ -31,6 +31,8 @@ def render_markdown(report: ScanReport) -> str:
         "## Summary",
         "",
         f"- Videos: {s.videos_total} ({s.videos_readable} readable)",
+        f"- Parquet files: {len(report.tabular_files)} ({sum(1 for item in report.tabular_files if item.readable)} readable)",
+        f"- Tabular findings: {sum(len(item.findings) for item in report.tabular_files)}",
         f"- With face detections: {s.videos_with_face_detections}",
         f"- With an audio stream: {s.videos_with_audio}",
         f"- With sensitive metadata tags: {s.videos_with_sensitive_metadata}",
@@ -65,5 +67,24 @@ def render_markdown(report: ScanReport) -> str:
             )
     else:
         lines.append("_No videos._")
+    lines += ["", "## Parquet findings", ""]
+    if report.tabular_files:
+        lines += [
+            "| File ID | Rows examined | Scan | Column | Category | Severity | Value matches |",
+            "| --- | ---: | --- | --- | --- | --- | ---: |",
+        ]
+        for item in report.tabular_files:
+            if not item.findings:
+                state = "complete" if item.scan_complete else "PARTIAL"
+                lines.append(f"| {item.path_id[:12]} | {item.rows_examined} | {state} | - | - | - | 0 |")
+            for finding in item.findings:
+                state = "complete" if item.scan_complete else "PARTIAL"
+                lines.append(
+                    f"| {item.path_id[:12]} | {item.rows_examined} | {state} | "
+                    f"{finding.column} | {finding.category} | {finding.severity} | "
+                    f"{finding.value_matches} |"
+                )
+    else:
+        lines.append("_No tabular files inspected._")
     lines += ["", "## Limitations", ""] + [f"- {item}" for item in report.limitations] + [""]
     return "\n".join(lines)
