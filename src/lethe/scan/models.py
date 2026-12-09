@@ -22,8 +22,8 @@ DEFAULT_LIMITATIONS: tuple[str, ...] = (
         "that a video contains no faces."
     ),
     (
-        "The default detector (OpenCV Haar cascade) targets frontal faces and has limited "
-        "recall on profile, small, occluded, masked or motion-blurred faces."
+        "Face detection can miss small, profile, occluded, masked or motion-blurred faces; "
+        "recall depends on the selected model and sampling policy."
     ),
     "Audio is detected as a stream only; speech content is not analysed.",
     "Metadata inspection lists tag key names only; tag values are not stored in this report.",
