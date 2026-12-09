@@ -6,7 +6,7 @@ Lethe is an open-source, local-first tool that inspects Physical AI datasets for
 and attaches **signed, verifiable evidence** about what was inspected: file integrity, a sampled
 privacy scan, and provider declarations about provenance and consent.
 
-## Status: v0.3.0 — scan and evidence hardening
+## Status: v0.4.0 — media + tabular privacy inspection
 
 `scan → passport → verify`, end to end:
 
@@ -89,7 +89,7 @@ multi-TB datasets, RLDS/Open X adapters, trust registries, timestamping (RFC 316
 
 ## Development
 
-    pip install -e ".[dev,demo]"
+    pip install -e ".[dev,demo,parquet]"
     ruff check . && pytest
 
 Python 3.11+. Without the media extras the core (inventory, passport, verify) still works and
