@@ -5,8 +5,9 @@ Lethe is an inspection and evidence tool. It is not a legal compliance certifica
 - A scan can only report what its enabled scanners detect in the inspected content.
 - Sampled video inspection is not exhaustive.
 - A no-detections result does not prove that a dataset contains no personal information.
-- The default Haar face detector has limited recall, especially for profile, small, occluded,
-  masked or motion-blurred faces.
+- YuNet is preferred when its checksum-verified model is installed; otherwise Lethe falls back
+  to the offline Haar detector. Both can miss small, profile, occluded, masked or motion-blurred
+  faces. Published model benchmarks are not a guarantee of recall on a specific robot dataset.
 - Audio is detected as a stream only; speech content is not analysed.
 - Container metadata inspection records tag key names, not tag values.
 - File paths in scan reports and passports are represented by salted identifiers. These are
