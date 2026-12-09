@@ -60,9 +60,9 @@ A file is partial if it cannot be read or the row cap is reached. The scanner do
 
 ## Overall result
 
-findings_detected (faces, an audio stream, or sensitive tags found) takes precedence over
-incomplete. incomplete means a scanner did not run fully, a video was unreadable, sampling
-was partial, or the dataset changed during scanning. no_detections_in_sample is only possible
+findings_detected (media findings or Parquet schema/value signals) takes precedence over
+incomplete. incomplete means a scanner did not run fully, a video or Parquet file was unreadable,
+sampling was partial, a Parquet row cap was reached, or the dataset changed during scanning. no_detections_in_sample is only possible
 when all enabled scanners completed all planned samples. no_media_found means no video files
 were available; summary.complete is false in this case.
 
