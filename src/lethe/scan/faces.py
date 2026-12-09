@@ -39,12 +39,14 @@ def download_yunet_model(output_dir: Path | None = None) -> Path:
 
     temporary_path: Path | None = None
     try:
-        with urlopen(YUNET_MODEL_URL, timeout=60) as response:
-            with tempfile.NamedTemporaryFile(
+        with (
+            urlopen(YUNET_MODEL_URL, timeout=60) as response,
+            tempfile.NamedTemporaryFile(
                 mode="wb", prefix="yunet-", suffix=".part", dir=directory, delete=False
-            ) as temporary:
-                temporary_path = Path(temporary.name)
-                shutil.copyfileobj(response, temporary)
+            ) as temporary,
+        ):
+            temporary_path = Path(temporary.name)
+            shutil.copyfileobj(response, temporary)
         digest = hashlib.sha256(temporary_path.read_bytes()).hexdigest()
         if digest != YUNET_MODEL_SHA256:
             raise MediaDependencyError(
