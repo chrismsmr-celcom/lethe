@@ -4,7 +4,7 @@ Reports contain opaque, report-scoped file identifiers rather than raw paths.
 They store counts and metadata key names only, never media payloads or tag values.
 """
 
-from typing import Literal
+from typing import import Literal
 
 from pydantic import Field, model_validator
 
@@ -94,6 +94,7 @@ class ScanReport(StrictModel):
     dataset: ReportDataset
     inventory_sha256: str = Sha256
     path_salt: str = Field(pattern=r"^[a-f0-9]{32}$")
+    dataset_stable: bool = True
     file_count: int = Field(ge=0)
     sampling: SamplingPolicy
     scanners: tuple[ScannerResult, ...]
