@@ -9,6 +9,8 @@ Lethe is an inspection and evidence tool. It is not a legal compliance certifica
   to the offline Haar detector. Both can miss small, profile, occluded, masked or motion-blurred
   faces. Published model benchmarks are not a guarantee of recall on a specific robot dataset.
 - Audio is detected as a stream only; speech content is not analysed.
+- The initial Parquet scanner checks schema labels and selected string patterns in bounded batches. It does not infer identity from numeric trajectories or understand arbitrary numeric arrays. Motion/control columns are review signals, not proof of personal data.
+- Depth maps, point clouds, meshes, 3D poses and geometry are not yet semantically inspected.
 - Container metadata inspection records tag key names, not tag values.
 - File paths in scan reports and passports are represented by salted identifiers. These are
   pseudonyms, not anonymization; common paths may be guessed because verification requires the
