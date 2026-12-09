@@ -2,11 +2,10 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
-
-class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+from lethe.core.strict import StrictModel
+from lethe.scan.models import ScanSummary
 
 
 class FileRecord(StrictModel):
@@ -49,10 +48,11 @@ class InspectionReference(StrictModel):
     status: Literal["not_run", "partial", "complete", "failed"] = "not_run"
     report_path: str | None = None
     report_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    summary: ScanSummary | None = None
 
 
 class PassportPayload(StrictModel):
-    schema_version: Literal["0.1.0"] = "0.1.0"
+    schema_version: Literal["0.2.0"] = "0.2.0"
     passport_id: str
     created_at: str
     lethe_version: str

@@ -7,7 +7,7 @@ from lethe.core.errors import UnsafeDatasetError
 from lethe.core.models import InventoryEntry
 
 
-def _hash_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
+def hash_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         while chunk := stream.read(chunk_size):
@@ -38,7 +38,7 @@ def build_inventory(root: str | Path, *, hash_files: bool = True) -> list[Invent
                 InventoryEntry(
                     path=relative,
                     size_bytes=path.stat().st_size,
-                    sha256=_hash_file(path) if hash_files else None,
+                    sha256=hash_file(path) if hash_files else None,
                 )
             )
     return entries

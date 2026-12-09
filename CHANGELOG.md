@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.2.0
+- `lethe scan`: sampling, face detection (OpenCV Haar), audio-stream and sensitive-tag detection.
+- Scan Report v0.1.0 (counts only), Markdown rendering, `lethe report`.
+- Dataset Passport v0.2.0: signed scan summary and report hash; `verify --report`.
+- Verification now checks the stored payload bytes; new status `REPORT_MISMATCH`.
+- Video-folder adapter (`manifest.json`); `lethe demo` synthetic dataset.
+- Widen the `cryptography` pin to `<52` (tested with 50.x) so installing Lethe no longer downgrades it.
+- Fix: `PassportError` was missing from `lethe.core.errors`.
+
+## 0.1.0
+- LeRobot v3 inspection, inventory, Ed25519 passport and verification.

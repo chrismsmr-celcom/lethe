@@ -11,6 +11,7 @@ from lethe.crypto.signing import generate_keypair
 from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory
 from lethe.passport import create_passport, verify_passport
+from lethe.scan import SamplingPolicy, ScanReport, render_markdown, run_scan
 
 app = typer.Typer(
     name="lethe",
@@ -101,6 +102,83 @@ def passport_create(
         raise typer.Exit(code=2) from exc
     typer.echo(f"Created Dataset Passport: {output}")
     typer.echo(f"Passport ID: {result.payload.passport_id}")
+    summary = result.payload.inspection.summary
+    if summary is not None:
+        typer.echo(f"Inspection: {result.payload.inspection.status} ({summary.overall})")
+
+
+@app.command()
+def scan(
+    dataset: Path,
+    output: Path = typer.Option(Path("lethe-report.json"), "--output", "-o"),  # noqa: B008
+    markdown: Path | None = typer.Option(None, "--markdown", help="Also write a Markdown report."),  # noqa: B008
+    interval: float = typer.Option(2.0, "--interval", help="Seconds between sampled frames."),
+    max_frames: int = typer.Option(30, "--max-frames", help="Maximum sampled frames per video."),
+    faces: bool = typer.Option(True, "--faces/--no-faces", help="Run face detection."),
+    metadata: bool = typer.Option(True, "--metadata/--no-metadata", help="Inspect containers."),
+    fail_on_findings: bool = typer.Option(False, "--fail-on-findings", help="Exit 3 on findings."),
+) -> None:
+    """Sample videos, run privacy scanners, and write a Scan Report (no media is stored)."""
+    try:
+        resolved = dataset.expanduser().resolve(strict=True)
+        for target in (output, markdown):
+            if target is None:
+                continue
+            path = target.expanduser().resolve()
+            if path == resolved or resolved in path.parents:
+                raise PassportError("Report outputs must be outside the dataset directory")
+        policy = SamplingPolicy(
+            interval_seconds=interval,
+            min_frames_per_video=min(3, max_frames),
+            max_frames_per_video=max_frames,
+        )
+
+        def progress(number: int, total: int, name: str) -> None:
+            typer.echo(f"[{number}/{total}] {name}", err=True)
+
+        report = run_scan(
+            dataset, policy=policy, faces=faces, metadata=metadata, progress=progress
+        )
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+        if markdown is not None:
+            markdown.parent.mkdir(parents=True, exist_ok=True)
+            markdown.write_text(render_markdown(report), encoding="utf-8")
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps({
+        "report": str(output),
+        "summary": report.summary.model_dump(mode="json"),
+    }, indent=2, sort_keys=True))
+    if fail_on_findings and report.summary.overall == "findings_detected":
+        raise typer.Exit(code=3)
+
+
+@app.command()
+def report(report_file: Path) -> None:
+    """Render a Scan Report as Markdown."""
+    try:
+        parsed = ScanReport.model_validate_json(report_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        typer.echo(f"Error: invalid report: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(render_markdown(parsed))
+
+
+@app.command()
+def demo(output_dir: Path = typer.Argument(Path("./lethe-demo"))) -> None:  # noqa: B008
+    """Create a synthetic demo dataset and claims file (needs the [demo] extra)."""
+    from lethe.demo import create_demo_dataset
+
+    try:
+        dataset = create_demo_dataset(output_dir)
+    except (LetheError, OSError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"Demo dataset: {dataset}")
+    typer.echo(f"Example claims: {output_dir / 'claims.json'}")
+    typer.echo("Next: lethe scan, lethe keygen, lethe passport create, lethe verify (see README).")
 
 
 @app.command()
@@ -116,9 +194,10 @@ def verify(
     passport_file: Path,
     dataset: Path,
     public_key: Path = typer.Option(..., "--pubkey", "-k"),  # noqa: B008
+    report_file: Path | None = typer.Option(None, "--report", help="Also check this report's hash."),  # noqa: B008
 ) -> None:
     """Verify passport signature and compare the dataset file inventory."""
-    result = verify_passport(passport_file, dataset, public_key)
+    result = verify_passport(passport_file, dataset, public_key, report_path=report_file)
     typer.echo(json.dumps(result, indent=2, sort_keys=True))
     if result["status"] != "INTACT":
         raise typer.Exit(code=1)

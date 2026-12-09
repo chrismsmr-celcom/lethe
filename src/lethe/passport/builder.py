@@ -1,6 +1,5 @@
 """Build signed Dataset Passports from an inspected dataset."""
 
-import hashlib
 import json
 import uuid
 from datetime import UTC, datetime
@@ -10,7 +9,7 @@ from lethe import __version__
 from lethe.core.errors import PassportError
 from lethe.crypto.signing import load_private_key, public_key_id, sign_payload
 from lethe.dataset import detect_dataset
-from lethe.inventory import build_inventory
+from lethe.inventory import build_inventory, hash_file, inventory_digest
 from lethe.passport.models import (
     ConsentDeclarations,
     DatasetPassport,
@@ -21,14 +20,7 @@ from lethe.passport.models import (
     PassportSignature,
     ProvenanceDeclarations,
 )
-
-
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+from lethe.scan.models import ScanReport
 
 
 def create_passport(
@@ -55,10 +47,20 @@ def create_passport(
     if report_path is not None:
         if not report_path.is_file():
             raise PassportError(f"Inspection report does not exist: {report_path}")
+        try:
+            report = ScanReport.model_validate_json(report_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            raise PassportError(f"Invalid scan report: {report_path}") from exc
+        if report.inventory_sha256 != inventory_digest(inventory):
+            raise PassportError(
+                "Scan report does not match the current dataset files; re-run `lethe scan`."
+            )
         inspection = InspectionReference(
+            # A sampled scan is never exhaustive, so it is recorded as partial evidence.
             status="partial",
             report_path=report_path.name,
-            report_sha256=_sha256_file(report_path),
+            report_sha256=hash_file(report_path),
+            summary=report.summary,
         )
 
     provenance = ProvenanceDeclarations()

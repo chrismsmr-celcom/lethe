@@ -1,4 +1,4 @@
-# Dataset Passport v0.1.0
+# Dataset Passport v0.2.0
 
 ## Purpose
 
@@ -11,16 +11,16 @@ The JSON document has two top-level properties: payload and signature.
 - payload: the versioned claims and dataset inventory.
 - signature: algorithm, SHA-256 key identifier, and base64 Ed25519 signature.
 
-The signature covers the RFC 8785 canonical JSON serialization of the complete payload object only. The signature object is not part of the signed bytes. The public key is not embedded as a trust anchor: verification requires an external --pubkey supplied by the verifier.
+The signature covers the RFC 8785 canonical JSON serialization of the payload object exactly as stored in the file (verification does not re-serialize a parsed model). The signature object is not part of the signed bytes. The public key is not embedded as a trust anchor: verification requires an external --pubkey supplied by the verifier.
 
 ## Payload
 
-- schema_version: currently 0.1.0.
+- schema_version: currently 0.2.0 (0.1.0 passports are not supported; v0.1.0 was never released).
 - passport_id, created_at, lethe_version.
 - dataset: format and selected metadata.
 - inventory_algorithm: SHA-256.
 - files: sorted relative path, byte size, and SHA-256 digest for each regular file.
-- inspection: optional reference and hash for a report file. An attached report is marked partial; Lethe v0.1 does not yet validate a scanner report schema.
+- inspection: optional reference to a Scan Report: its SHA-256 and its summary (signed). The report is validated against its schema and its inventory digest must match the dataset. Sampled scans are recorded as partial.
 - provenance and consent: explicit declarations, separate from cryptographic evidence.
 - limitations: trust-boundary statements included in the signed payload.
 
@@ -32,6 +32,7 @@ Consent status defaults to unknown. It must not be promoted to declared_obtained
 | --- | --- |
 | INTACT | Trusted key matches, signature verifies, and the current inventory exactly matches the signed inventory. |
 | MODIFIED | The dataset cannot be reproduced or files were added, removed, or changed. |
+| REPORT_MISMATCH | The report supplied with --report does not match the hash signed in the passport. |
 | SIGNATURE_INVALID | The signed payload does not verify. |
 | KEY_NOT_TRUSTED | The supplied public key does not match the passport signer key ID. |
 | INVALID_PASSPORT | JSON or schema validation failed. |

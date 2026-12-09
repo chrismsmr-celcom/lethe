@@ -1,0 +1,75 @@
+{
+  "payload": {
+    "schema_version": "0.2.0",
+    "passport_id": "015cab21-703d-499d-bdad-51816260015e",
+    "created_at": "2026-12-09T12:41:35.383266Z",
+    "lethe_version": "0.2.0",
+    "dataset": {
+      "format": "video-folder",
+      "format_version": "0.1",
+      "robot_type": null,
+      "fps": null,
+      "features": []
+    },
+    "inventory_algorithm": "sha256",
+    "files": [
+      {
+        "path": "clip_geotagged.mp4",
+        "size_bytes": 15107,
+        "sha256": "f56275cac528b434040f031de9ed4b5c0b49f19d03e2f18273f352939253a0cc"
+      },
+      {
+        "path": "clip_plain.mp4",
+        "size_bytes": 15055,
+        "sha256": "f0939876ae8f4713fb84cac4ed35a5c546cd6bd8a489568f8d1c935d6fa66215"
+      },
+      {
+        "path": "clip_with_face.mp4",
+        "size_bytes": 175290,
+        "sha256": "f79de7929af4df2e39eff8cf4b8f594a5f3dfed5693279b6f3946471242ff9a6"
+      },
+      {
+        "path": "manifest.json",
+        "size_bytes": 72,
+        "sha256": "9d37efca43fe816194ee19be151047eeedbf497ebeb7ecc10d09d7bf784d258a"
+      }
+    ],
+    "inspection": {
+      "status": "partial",
+      "report_path": "report.json",
+      "report_sha256": "37d4c401e09408faedf06ed9d67436ff000709ac125f6524f774f3a9c4530ba6",
+      "summary": {
+        "overall": "findings_detected",
+        "complete": true,
+        "videos_total": 3,
+        "videos_readable": 3,
+        "videos_with_face_detections": 1,
+        "videos_with_audio": 0,
+        "videos_with_sensitive_metadata": 1,
+        "sampled_frame_coverage": 0.1
+      }
+    },
+    "provenance": {
+      "provider": null,
+      "acquisition_method": null,
+      "source_reference": null,
+      "license_reference": null,
+      "claims": []
+    },
+    "consent": {
+      "status": "unknown",
+      "evidence": [],
+      "note": null
+    },
+    "limitations": [
+      "Declarations are claims and are not independently validated by this passport.",
+      "A valid signature does not establish the real-world identity or authority of the signer.",
+      "Inspection results do not prove the absence of personal or sensitive information."
+    ]
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "key_id": "18c7a46efb933e6d078fa806908723456f1794ea3f962938c2f96a6f62469aa7",
+    "value": "QojqYuiqwgAwtb7FLqCBvbBo5y12B8qOR+q88G/NkATZ/BHIO+U/lMlAIyPRcW6DCA4vIXBQg79FeP3yNcMoAw=="
+  }
+}

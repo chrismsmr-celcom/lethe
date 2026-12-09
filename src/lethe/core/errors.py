@@ -15,3 +15,15 @@ class DatasetValidationError(LetheError):
 
 class UnsafeDatasetError(LetheError):
     """Raised when a dataset contains unsafe filesystem entries."""
+
+
+class MediaDependencyError(LetheError):
+    """Raised when optional media dependencies are missing or unusable."""
+
+
+class ScanError(LetheError):
+    """Raised when a scan cannot be started or reported."""
+
+
+class PassportError(LetheError):
+    """Raised when a Dataset Passport cannot be created, loaded or canonicalized."""
