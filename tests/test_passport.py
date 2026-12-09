@@ -1,0 +1,91 @@
+import json
+from pathlib import Path
+
+from typer.testing import CliRunner
+
+from lethe.cli import app
+from lethe.crypto.signing import generate_keypair
+from lethe.passport import create_passport, verify_passport
+
+
+def make_dataset(root: Path) -> Path:
+    (root / "meta" / "episodes" / "chunk-000").mkdir(parents=True)
+    (root / "data" / "chunk-000").mkdir(parents=True)
+    (root / "meta" / "info.json").write_text(json.dumps({
+        "codebase_version": "v3.0", "fps": 30,
+        "features": {"observation.state": {"dtype": "float32", "shape": [6]}},
+    }), encoding="utf-8")
+    (root / "meta" / "episodes" / "chunk-000" / "file-000.parquet").write_bytes(b"episodes")
+    (root / "data" / "chunk-000" / "file-000.parquet").write_bytes(b"frames")
+    return root
+
+
+def test_passport_round_trip_and_tamper_detection(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path / "dataset")
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    generate_keypair(private_key, public_key)
+    passport = create_passport(dataset, private_key)
+    passport_path = tmp_path / "passport.json"
+    passport_path.write_text(passport.model_dump_json(indent=2), encoding="utf-8")
+
+    result = verify_passport(passport_path, dataset, public_key)
+    assert result["status"] == "INTACT"
+    assert result["files_verified"] == 3
+
+    (dataset / "data" / "chunk-000" / "file-000.parquet").write_bytes(b"tampered")
+    result = verify_passport(passport_path, dataset, public_key)
+    assert result["status"] == "MODIFIED"
+    assert "data/chunk-000/file-000.parquet" in result["changed_files"]
+
+
+def test_wrong_trusted_key_is_rejected(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path / "dataset")
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    wrong_private = tmp_path / "wrong-private.pem"
+    wrong_public = tmp_path / "wrong-public.pem"
+    generate_keypair(private_key, public_key)
+    generate_keypair(wrong_private, wrong_public)
+    passport = create_passport(dataset, private_key)
+    passport_path = tmp_path / "passport.json"
+    passport_path.write_text(passport.model_dump_json(), encoding="utf-8")
+
+    assert verify_passport(passport_path, dataset, wrong_public)["status"] == "KEY_NOT_TRUSTED"
+
+
+def test_signature_tampering_is_rejected(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path / "dataset")
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    generate_keypair(private_key, public_key)
+    passport = create_passport(dataset, private_key).model_dump(mode="json")
+    passport["payload"]["dataset"]["robot_type"] = "forged"
+    passport_path = tmp_path / "passport.json"
+    passport_path.write_text(json.dumps(passport), encoding="utf-8")
+
+    assert verify_passport(passport_path, dataset, public_key)["status"] == "SIGNATURE_INVALID"
+
+
+def test_keygen_cli_refuses_overwrite(tmp_path: Path) -> None:
+    runner = CliRunner()
+    output = tmp_path / "keys"
+    first = runner.invoke(app, ["keygen", "--output-dir", str(output)])
+    second = runner.invoke(app, ["keygen", "--output-dir", str(output)])
+    assert first.exit_code == 0
+    assert second.exit_code == 2
+
+
+def test_verify_cli_returns_nonzero_for_tampering(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path / "dataset")
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    generate_keypair(private_key, public_key)
+    passport = create_passport(dataset, private_key)
+    passport_path = tmp_path / "passport.json"
+    passport_path.write_text(passport.model_dump_json(), encoding="utf-8")
+    (dataset / "extra.txt").write_text("new file")
+
+    result = CliRunner().invoke(app, ["verify", str(passport_path), str(dataset), "--pubkey", str(public_key)])
+    assert result.exit_code == 1
+    assert json.loads(result.output)["status"] == "MODIFIED"

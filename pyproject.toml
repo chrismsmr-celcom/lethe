@@ -12,6 +12,9 @@ license = { file = "LICENSE" }
 authors = [{ name = "Lethe contributors" }]
 dependencies = [
   "typer>=0.12,<1.0",
+  "pydantic>=2.7,<3.0",
+  "cryptography>=42.0,<47.0",
+  "rfc8785>=0.1.4,<1.0",
 ]
 
 [project.optional-dependencies]
