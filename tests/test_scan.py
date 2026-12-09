@@ -132,7 +132,7 @@ def test_sampling_policy_rejects_minimum_above_maximum() -> None:
 
 
 def test_partial_decode_marks_face_scanner_partial(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import lethe.scan.runner as runner
+    from lethe.scan import runner
 
     root = make_folder(tmp_path / "ds")
     write_video(root / "a.mp4")
