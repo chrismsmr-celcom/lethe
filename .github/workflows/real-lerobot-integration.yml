@@ -26,6 +26,6 @@ jobs:
             --include "libero_spatial/**" \
             --local-dir "$RUNNER_TEMP/lerobot-real"
       - name: Scan and verify the real dataset
-        env:
-          LETHE_LEROBOT_V3_DATASET: \${{ runner.temp }}/lerobot-real/libero_spatial
-        run: pytest -q tests/test_real_lerobot_dataset.py
+        run: |
+          export LETHE_LEROBOT_V3_DATASET="$RUNNER_TEMP/lerobot-real/libero_spatial"
+          pytest -q tests/test_real_lerobot_dataset.py
