@@ -1,12 +1,12 @@
 """Versioned scan report contract.
 
-The report stores counts and key names only. It never stores frames, face crops,
-metadata values, or transcripts, so the report itself is not a privacy leak.
+Reports contain opaque, report-scoped file identifiers rather than raw paths.
+They store counts and metadata key names only, never media payloads or tag values.
 """
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from lethe.core.strict import StrictModel
 
@@ -17,16 +17,13 @@ FaceOutcome = Literal["detections", "no_detection_in_sample", "unavailable", "un
 Overall = Literal["findings_detected", "incomplete", "no_detections_in_sample", "no_media_found"]
 
 DEFAULT_LIMITATIONS: tuple[str, ...] = (
-    (
-        "Face detection runs on sampled frames only; no detection in the sample does not prove "
-        "that a video contains no faces."
-    ),
-    (
-        "The default detector (OpenCV Haar cascade) targets frontal faces and has limited "
-        "recall on profile, small, occluded, masked or motion-blurred faces."
-    ),
+    "Face detection runs on sampled frames only; no detection in the sample does not prove "
+    "that a video contains no faces.",
+    "The default detector (OpenCV Haar cascade) targets frontal faces and has limited "
+    "recall on profile, small, occluded, masked or motion-blurred faces.",
     "Audio is detected as a stream only; speech content is not analysed.",
     "Metadata inspection lists tag key names only; tag values are not stored in this report.",
+    "File identifiers are salted hashes of relative paths; they are not reversible by this report.",
     "No OCR, license-plate, screen-text or object-level privacy scanning is performed.",
     "This report is evidence of what was inspected, not a privacy or legal certification.",
 )
@@ -38,6 +35,12 @@ class SamplingPolicy(StrictModel):
     min_frames_per_video: int = Field(default=3, ge=1)
     max_frames_per_video: int = Field(default=30, ge=1)
 
+    @model_validator(mode="after")
+    def validate_frame_bounds(self) -> "SamplingPolicy":
+        if self.min_frames_per_video > self.max_frames_per_video:
+            raise ValueError("min_frames_per_video cannot exceed max_frames_per_video")
+        return self
+
 
 class ScannerResult(StrictModel):
     name: str
@@ -48,8 +51,10 @@ class ScannerResult(StrictModel):
 
 
 class VideoResult(StrictModel):
-    path: str
+    path_id: str = Field(pattern=r"^[a-f0-9]{64}$")
     readable: bool
+    sampling_complete: bool = False
+    planned_sample_count: int = Field(default=0, ge=0)
     width: int | None = None
     height: int | None = None
     fps: float | None = None
@@ -82,12 +87,13 @@ class ReportDataset(StrictModel):
 
 
 class ScanReport(StrictModel):
-    schema_version: Literal["0.1.0"] = "0.1.0"
+    schema_version: Literal["0.2.0"] = "0.2.0"
     report_id: str
     created_at: str
     lethe_version: str
     dataset: ReportDataset
     inventory_sha256: str = Sha256
+    path_salt: str = Field(pattern=r"^[a-f0-9]{32}$")
     file_count: int = Field(ge=0)
     sampling: SamplingPolicy
     scanners: tuple[ScannerResult, ...]
@@ -103,7 +109,12 @@ def summarize(
     with_faces = sum(1 for v in videos if v.face_outcome == "detections")
     with_audio = sum(1 for v in videos if v.has_audio)
     with_meta = sum(1 for v in videos if v.sensitive_metadata_keys)
-    complete = all(s.status == "completed" for s in scanners) and len(readable) == len(videos)
+    complete = (
+        bool(videos)
+        and all(s.status == "completed" for s in scanners)
+        and len(readable) == len(videos)
+        and all(v.sampling_complete for v in videos)
+    )
 
     sampled = sum(len(v.sampled_frame_indices) for v in readable if v.frame_count)
     total = sum(v.frame_count for v in readable if v.frame_count)
