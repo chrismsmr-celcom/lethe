@@ -39,7 +39,8 @@ privacy scan, and provider declarations about provenance and consent.
 - [Scan Report reference](docs/scan-report.md)
 - [Dataset Passport reference](docs/dataset-passport.md) — signing, verification and optional RFC 3161 timestamp evidence.
 - [Hugging Face Hub datasets](docs/huggingface-hub.md) — pinned downloads and upstream file-integrity verification.
-- [S3 datasets](docs/s3-datasets.md) — version-pinned object downloads and remote/local integrity verification.\n- [Supabase Storage datasets](docs/supabase-storage.md) — native Storage API downloads pinned to exact object versions.
+- [S3 datasets](docs/s3-datasets.md) — version-pinned object downloads and remote/local integrity verification. 
+- [Supabase Storage datasets](docs/supabase-storage.md) — native Storage API downloads pinned to exact object versions.
 - [Architecture](docs/architecture.md)
 - [Limitations and trust model](docs/limitations.md)
 
@@ -119,7 +120,9 @@ The demo creates synthetic data for a smoke test. It is not an accuracy benchmar
     lethe hub download <repo_id> --revision <branch-or-sha> --output <dir>  download pinned Hub dataset
     lethe hub verify <repo_id> <dir> --revision <commit-sha>  verify against Hub metadata
     lethe s3 download s3://bucket/prefix --output <dir>  download exact S3 object versions
-    lethe s3 verify s3://bucket/prefix <dir> --manifest <file>  compare local files with pinned S3 versions\n    lethe supabase download <prefix> --output <dir>  download exact Supabase Storage versions\n    lethe supabase verify <dir> --manifest <file>  compare local files with pinned Storage versions
+    lethe s3 verify s3://bucket/prefix <dir> --manifest <file>  compare local files with pinned S3 versions 
+    lethe supabase download <prefix> --output <dir>  download exact Supabase Storage versions 
+    lethe supabase verify <dir> --manifest <file>  compare local files with pinned Storage versions
     lethe schema                       print the Dataset Passport JSON Schema
     lethe demo <dir>                   generate a synthetic demo dataset
 
