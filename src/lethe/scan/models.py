@@ -160,6 +160,7 @@ class ScanReport(StrictModel):
     scanners: tuple[ScannerResult, ...]
     videos: tuple[VideoResult, ...]
     tabular_files: tuple[TabularFileResult, ...] = ()
+    policy_evaluation: dict[str, Any] | None = None
     summary: ScanSummary
     limitations: tuple[str, ...] = DEFAULT_LIMITATIONS
 
