@@ -1,13 +1,13 @@
 import json
+from pathlib import Path
 
 import pytest
-from pathlib import Path
 
 from typer.testing import CliRunner
 
 from lethe.cli import app
-from lethe.crypto.signing import generate_keypair, load_private_key
 from lethe.core.errors import PassportError
+from lethe.crypto.signing import generate_keypair, load_private_key
 from lethe.passport import create_passport, verify_passport
 
 
