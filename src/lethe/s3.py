@@ -374,6 +374,9 @@ def verify_s3_dataset(
         digest = record.get("sha256")
         if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise S3DatasetError("S3 source manifest contains an invalid SHA-256 digest.")
+        sha1_digest = record.get("sha1")
+        if not isinstance(sha1_digest, str) or not re.fullmatch(r"[0-9a-f]{40}", sha1_digest):
+            raise S3DatasetError("S3 source manifest contains an invalid SHA-1 digest.")
         expected_paths.add(path_name)
     actual_paths = _local_files(root)
     if actual_paths != expected_paths:
@@ -382,6 +385,8 @@ def verify_s3_dataset(
             f"(missing={len(expected_paths - actual_paths)}, extra={len(actual_paths - expected_paths)})."
         )
 
+    if manifest.get("file_count") != len(records):
+        raise S3DatasetError("S3 source manifest file_count does not match its file records.")
     client = _create_client(region=region or manifest.get("region"), profile=profile, endpoint_url=endpoint_url)
     verified_size = 0
     provider_verified = 0
@@ -404,6 +409,7 @@ def verify_s3_dataset(
             remote_size != record["size_bytes"]
             or local_size != record["size_bytes"]
             or remote_sha256 != record["sha256"]
+            or remote_sha1 != record["sha1"]
             or local_sha256.hexdigest() != record["sha256"]
         ):
             raise S3DatasetError(f"Local or remote content integrity mismatch for {key!r}.")
@@ -419,6 +425,8 @@ def verify_s3_dataset(
         if provider_status.startswith("verified_"):
             provider_verified += 1
         verified_size += remote_size
+    if manifest.get("total_size_bytes") != verified_size:
+        raise S3DatasetError("S3 source manifest total_size_bytes does not match verified content.")
     return {
         "status": "INTEGRITY_VERIFIED",
         "source_uri": source_uri,
