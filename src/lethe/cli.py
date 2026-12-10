@@ -27,10 +27,12 @@ passport_app = typer.Typer(help="Create and manage signed Dataset Passports.")
 model_app = typer.Typer(help="Download and manage optional, checksum-verified detection models.")
 hub_app = typer.Typer(help="Download and verify datasets from Hugging Face Hub.")
 s3_app = typer.Typer(help="Download and verify version-pinned S3 datasets.")
+supabase_app = typer.Typer(help="Download and verify version-pinned Supabase Storage datasets.")
 app.add_typer(passport_app, name="passport")
 app.add_typer(model_app, name="model")
 app.add_typer(hub_app, name="hub")
 app.add_typer(s3_app, name="s3")
+app.add_typer(supabase_app, name="supabase")
 
 
 @app.command()
@@ -373,6 +375,38 @@ def s3_verify(
             profile=profile,
             endpoint_url=endpoint_url,
         )
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+
+
+@supabase_app.command("download")
+def supabase_download(
+    prefix: str = typer.Argument("", help="Object key prefix inside the bucket; omit to download the whole bucket."),
+    output: Path = typer.Option(..., "--output", "-o", help="New or empty destination directory."),
+) -> None:
+    """Download current Supabase Storage object versions and record their version IDs."""
+    try:
+        from lethe.supabase_storage import download_supabase_dataset
+
+        result = download_supabase_dataset(prefix, output)
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+
+
+@supabase_app.command("verify")
+def supabase_verify(
+    dataset: Path,
+    manifest: Path = typer.Option(..., "--manifest", "-m", help="Detached .lethe-supabase.json source manifest."),
+) -> None:
+    """Compare local files with the exact Supabase Storage versions in a manifest."""
+    try:
+        from lethe.supabase_storage import verify_supabase_dataset
+
+        result = verify_supabase_dataset(dataset, manifest)
     except (LetheError, OSError, ValueError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=2) from exc
