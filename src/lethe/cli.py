@@ -16,6 +16,7 @@ from lethe.passport import create_passport, verify_passport
 from lethe.passport.models import DatasetPassport
 from lethe.policy import evaluate_policy, load_policy
 from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
+from lethe.scan.assessment import render_assessment_html
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 
 app = typer.Typer(
@@ -282,6 +283,45 @@ def report(
         typer.echo(f"Error: invalid input: {exc}", err=True)
         raise typer.Exit(code=2) from exc
     typer.echo(render_markdown(parsed))
+
+
+@app.command()
+def assessment(
+    report_file: Path,
+    organization: str = typer.Option(..., "--organization", help="Dataset owner or recipient organization."),
+    dataset_name: str = typer.Option(..., "--dataset-name", help="Human-readable dataset name."),
+    html_output: Path = typer.Option(Path("lethe-assessment.html"), "--html", "-o"),  # noqa: B008
+    source_url: str | None = typer.Option(None, "--source-url", help="Public dataset source URL."),
+    revision: str | None = typer.Option(None, "--revision", help="Immutable source revision or commit SHA."),
+    passport_file: Path | None = typer.Option(None, "--passport", help="Optional signed Dataset Passport JSON."),  # noqa: B008
+) -> None:
+    """Create a recipient-specific assessment page from an existing Scan Report."""
+    try:
+        parsed = ScanReport.model_validate_json(report_file.read_text(encoding="utf-8"))
+        passport = (
+            DatasetPassport.model_validate_json(passport_file.read_text(encoding="utf-8"))
+            if passport_file is not None else None
+        )
+        report_digest = hash_file(report_file)
+        if passport is not None:
+            signed_digest = passport.payload.inspection.report_sha256
+            if signed_digest != report_digest:
+                raise ValueError("Passport report hash does not match the supplied Scan Report")
+        page = render_assessment_html(
+            parsed,
+            organization=organization,
+            dataset_name=dataset_name,
+            source_url=source_url,
+            revision=revision,
+            passport=passport,
+            report_sha256=report_digest,
+        )
+        html_output.parent.mkdir(parents=True, exist_ok=True)
+        html_output.write_text(page, encoding="utf-8")
+    except (OSError, ValueError) as exc:
+        typer.echo(f"Error: invalid assessment input: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"Wrote dataset assessment: {html_output}")
 
 
 @app.command()

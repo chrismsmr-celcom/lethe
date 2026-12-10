@@ -79,6 +79,7 @@ Pinning a source version makes the input reproducible. It does not independently
 
 - [Installation and first run](docs/installation.md) — Windows, macOS, Linux and troubleshooting.
 - [Scan Report reference](docs/scan-report.md)
+- [Customer-facing dataset assessments](docs/assessment-reports.md)
 - [Dataset Passport reference](docs/dataset-passport.md)
 - [Policies and encrypted keys](docs/policies-and-keys.md)
 - [CI integration](docs/ci-integration.md)
@@ -92,6 +93,7 @@ lethe inspect <dataset>              Detect format and print metadata
 lethe inventory <dataset>            Build a SHA-256 file inventory
 lethe scan <dataset>                 Run sampled privacy checks
 lethe report <report.json>           Render a Scan Report
+lethe assessment <report.json>       Create a recipient-specific assessment page
 lethe keygen                         Generate an encrypted Ed25519 key pair
 lethe passport create <dataset>      Create a signed Dataset Passport
 lethe verify <passport> <dataset>    Verify signature and file inventory
