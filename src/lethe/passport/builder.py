@@ -11,7 +11,6 @@ from lethe.crypto.signing import load_private_key, public_key_id, sign_payload
 from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory, hash_file, inventory_digest
 from lethe.inventory.digest import path_identifier
-from lethe.passport.source import load_supabase_source_reference
 from lethe.passport.models import (
     ConsentDeclarations,
     DatasetPassport,
@@ -22,6 +21,7 @@ from lethe.passport.models import (
     PassportSignature,
     ProvenanceDeclarations,
 )
+from lethe.passport.source import load_supabase_source_reference
 from lethe.scan.models import ScanReport
 
 
