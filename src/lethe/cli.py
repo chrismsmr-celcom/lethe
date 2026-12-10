@@ -384,7 +384,7 @@ def s3_verify(
 @supabase_app.command("download")
 def supabase_download(
     prefix: str = typer.Argument("", help="Object key prefix inside the bucket; omit to download the whole bucket."),
-    output: Path = typer.Option(..., "--output", "-o", help="New or empty destination directory."),
+    output: Path = typer.Option(..., "--output", "-o", help="New or empty destination directory."),  # noqa: B008
 ) -> None:
     """Download current Supabase Storage object versions and record their version IDs."""
     try:
@@ -400,7 +400,7 @@ def supabase_download(
 @supabase_app.command("verify")
 def supabase_verify(
     dataset: Path,
-    manifest: Path = typer.Option(..., "--manifest", "-m", help="Detached .lethe-supabase.json source manifest."),
+    manifest: Path = typer.Option(..., "--manifest", "-m", help="Detached .lethe-supabase.json source manifest."),  # noqa: B008
 ) -> None:
     """Compare local files with the exact Supabase Storage versions in a manifest."""
     try:
