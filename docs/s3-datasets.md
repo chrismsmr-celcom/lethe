@@ -12,8 +12,9 @@ python -m pip install -e ".[s3]"
 - S3 bucket versioning must be enabled.
 - Every selected object must have a non-null `VersionId`. Unversioned and suspended-versioning
   objects are rejected.
-- The AWS identity must be allowed to list object versions, read object metadata and download
-  the selected object versions.
+- The AWS identity needs `s3:ListBucketVersions` on the bucket and `s3:GetObjectVersion` on
+  the selected objects. For SSE-KMS objects, the role may also need the relevant KMS permissions
+  to read checksum metadata and object content.
 - Lethe uses the standard AWS SDK credential chain. Use an IAM role, environment-based credentials,
   AWS IAM Identity Center/SSO, or a named shared-config profile. Do not put access keys or session
   tokens in command arguments, source files, manifests or logs.
