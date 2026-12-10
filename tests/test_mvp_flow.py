@@ -106,12 +106,12 @@ def test_cli_end_to_end_and_tamper_exit_code(tmp_path: Path) -> None:
     dataset, out, keys = demo / "dataset", tmp_path / "out", tmp_path / "keys"
     policy_file = tmp_path / "policy.yaml"
     policy_file.write_text(
-        "version: 1\\nname: permissive-ci\\nrules:\\n"
-        "  max_faces_per_frame: 100\\n"
-        "  fail_on_sensitive_text: false\\n"
-        "  fail_on_sensitive_metadata: false\\n"
-        "  fail_on_quality_limited: false\\n"
-        "  fail_on_incomplete_scan: false\\n",
+        "version: 1\nname: permissive-ci\nrules:\n"
+        "  max_faces_per_frame: 100\n"
+        "  fail_on_sensitive_text: false\n"
+        "  fail_on_sensitive_metadata: false\n"
+        "  fail_on_quality_limited: false\n"
+        "  fail_on_incomplete_scan: false\n",
         encoding="utf-8",
     )
     scan = runner.invoke(
@@ -122,7 +122,7 @@ def test_cli_end_to_end_and_tamper_exit_code(tmp_path: Path) -> None:
     assert report_json["policy_evaluation"]["passed"] is True
     assert report_json["policy_evaluation"]["policy_sha256"]
     strict_policy = tmp_path / "strict-policy.yaml"
-    strict_policy.write_text("version: 1\\nname: strict\\nrules:\\n  max_faces_per_frame: 0\\n", encoding="utf-8")
+    strict_policy.write_text("version: 1\nname: strict\nrules:\n  max_faces_per_frame: 0\n", encoding="utf-8")
     rejected = runner.invoke(app, ["scan", str(dataset), "--policy", str(strict_policy), "-o", str(out / "rejected.json")])
     assert rejected.exit_code == 4
     assert "Lethe scan report" in (out / "r.md").read_text(encoding="utf-8")
