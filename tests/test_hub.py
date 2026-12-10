@@ -11,7 +11,7 @@ from lethe.hub import download_hub_dataset, verify_hub_dataset
 
 
 def git_blob_sha1(data: bytes) -> str:
-    return hashlib.sha1(f"blob {len(data)}\\0".encode() + data).hexdigest()
+    return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 
 def install_fake_hub(monkeypatch, files: dict[str, bytes], commit: str = "a" * 40):
