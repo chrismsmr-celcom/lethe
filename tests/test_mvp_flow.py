@@ -15,6 +15,8 @@ from lethe.demo import create_demo_dataset
 from lethe.passport import create_passport, verify_passport
 from lethe.scan import run_scan
 
+KEY_PASSWORD = b'test-passphrase-123'
+
 runner = CliRunner()
 
 
@@ -25,13 +27,13 @@ def _setup(tmp_path: Path):
     report_path = out / "report.json"
     report_path.write_text(run_scan(dataset).model_dump_json(indent=2), encoding="utf-8")
     private, public = tmp_path / "keys" / "priv.pem", tmp_path / "keys" / "pub.pem"
-    generate_keypair(private, public)
+    generate_keypair(private, public, KEY_PASSWORD)
     return dataset, out, report_path, private, public
 
 
 def test_passport_embeds_signed_scan_summary(tmp_path: Path) -> None:
     dataset, out, report_path, private, public = _setup(tmp_path)
-    passport = create_passport(dataset, private, report_path=report_path)
+    passport = create_passport(dataset, private, report_path=report_path, private_key_password=KEY_PASSWORD)
     assert passport.payload.inspection.summary is not None
     assert passport.payload.inspection.status == (
         "complete" if passport.payload.inspection.summary.complete else "partial"
@@ -85,11 +87,12 @@ def test_cli_end_to_end_and_tamper_exit_code(tmp_path: Path) -> None:
     assert "Lethe scan report" in (out / "r.md").read_text(encoding="utf-8")
     assert runner.invoke(app, ["scan", str(dataset), "--fail-on-findings",
                                "-o", str(out / "r2.json")]).exit_code == 3
-    assert runner.invoke(app, ["keygen", "-o", str(keys)]).exit_code == 0
+    assert runner.invoke(app, ["keygen", "-o", str(keys)], input="test-passphrase-123\\ntest-passphrase-123\\n").exit_code == 0
     priv, pub = keys / "lethe-ed25519-private.pem", keys / "lethe-ed25519-public.pem"
+    (tmp_path / "password.txt").write_text("test-passphrase-123", encoding="utf-8")
     create = runner.invoke(app, ["passport", "create", str(dataset), "-k", str(priv),
                                  "-o", str(out / "p.json"), "--report", str(out / "r.json"),
-                                 "--claims", str(demo / "claims.json")])
+                                 "--claims", str(demo / "claims.json"), "--password-file", str(tmp_path / "password.txt")])
     assert create.exit_code == 0, create.output
     ok = runner.invoke(app, ["verify", str(out / "p.json"), str(dataset), "-k", str(pub),
                              "--report", str(out / "r.json")])
