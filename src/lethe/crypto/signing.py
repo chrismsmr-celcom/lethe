@@ -31,7 +31,7 @@ def public_key_id(public_key: Ed25519PublicKey) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def generate_keypair(private_path: Path, public_path: Path) -> str:
+def generate_keypair(private_path: Path, public_path: Path, password: bytes) -> str:
     private_path.parent.mkdir(parents=True, exist_ok=True)
     public_path.parent.mkdir(parents=True, exist_ok=True)
     if private_path.exists() or public_path.exists():
@@ -41,7 +41,7 @@ def generate_keypair(private_path: Path, public_path: Path) -> str:
     private_bytes = private_key.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption(),
+        encryption_algorithm=serialization.BestAvailableEncryption(password),
     )
     public_bytes = public_key.public_bytes(
         encoding=serialization.Encoding.PEM,
@@ -56,11 +56,13 @@ def generate_keypair(private_path: Path, public_path: Path) -> str:
     return public_key_id(public_key)
 
 
-def load_private_key(path: Path) -> Ed25519PrivateKey:
+def load_private_key(path: Path, password: bytes | None = None) -> Ed25519PrivateKey:
     try:
-        key = serialization.load_pem_private_key(path.read_bytes(), password=None)
-    except (OSError, ValueError, TypeError) as exc:
-        raise PassportError(f"Cannot load private key: {path}") from exc
+        key = serialization.load_pem_private_key(path.read_bytes(), password=password)
+    except TypeError as exc:
+        raise PassportError("Private key is encrypted; provide its password") from exc
+    except (OSError, ValueError) as exc:
+        raise PassportError("Cannot load private key: check the password and PEM file") from exc
     if not isinstance(key, Ed25519PrivateKey):
         raise PassportError("Private key must be Ed25519")
     return key
