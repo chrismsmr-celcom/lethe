@@ -10,6 +10,7 @@ from typing import Any
 import certifi
 import requests
 from cryptography import x509
+from pydantic import ValidationError
 from rfc3161_client import (
     HashAlgorithm,
     TimestampRequestBuilder,
@@ -19,6 +20,7 @@ from rfc3161_client import (
 )
 
 from lethe.core.errors import PassportError
+from lethe.passport.models import DatasetPassport
 
 TIMESTAMP_SCHEMA = "lethe-rfc3161-timestamp-1"
 
@@ -73,6 +75,12 @@ def create_timestamp(
     passport_bytes = passport_path.read_bytes()
     if not passport_bytes:
         raise PassportError("Passport file is empty")
+    try:
+        DatasetPassport.model_validate_json(passport_bytes)
+    except ValidationError as exc:
+        raise PassportError("Input is not a valid Lethe Dataset Passport") from exc
+    if output_path.expanduser().resolve() == passport_path.expanduser().resolve():
+        raise PassportError("Timestamp evidence output must not overwrite the passport")
 
     request = (
         TimestampRequestBuilder(data=passport_bytes, hash_algorithm=HashAlgorithm.SHA256)
@@ -94,6 +102,8 @@ def create_timestamp(
     except requests.RequestException as exc:
         raise PassportError(f"RFC 3161 TSA request failed: {exc}") from exc
 
+    if len(http_response.content) > 1_000_000:
+        raise PassportError("TSA response exceeds the 1 MB safety limit")
     roots = _load_roots(ca_bundle)
     gen_time = _verify_response(
         http_response.content, passport_bytes, request.nonce, roots
