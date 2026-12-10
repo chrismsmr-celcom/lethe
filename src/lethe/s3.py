@@ -188,6 +188,10 @@ def _stream_object(
             except Exception:
                 temporary.unlink(missing_ok=True)
                 raise
+    except S3DatasetError:
+        raise
+    except Exception as exc:
+        raise S3DatasetError(f"Could not stream S3 object content: {exc}") from exc
     finally:
         close = getattr(body, "close", None)
         if close:
@@ -267,7 +271,8 @@ def download_s3_dataset(
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         raise S3DatasetError("Download destination must not exist or must be an empty directory.")
     manifest_path = target.parent / f"{target.name}.lethe-s3.json"
-    if manifest_path.exists():
+    temporary_manifest = manifest_path.with_name(manifest_path.name + ".lethe-part")
+    if manifest_path.exists() or temporary_manifest.exists():
         raise S3DatasetError(f"Refusing to overwrite existing S3 source manifest: {manifest_path}")
     client = _create_client(region=region, profile=profile, endpoint_url=endpoint_url)
     objects = _list_latest_versions(client, bucket, prefix)
@@ -288,12 +293,12 @@ def download_s3_dataset(
             "total_size_bytes": sum(item["size_bytes"] for item in records),
             "files": records,
         }
-        temporary_manifest = manifest_path.with_name(manifest_path.name + ".lethe-part")
         temporary_manifest.write_text(
             json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
         temporary_manifest.replace(manifest_path)
     except Exception:
+        temporary_manifest.unlink(missing_ok=True)
         if created_target:
             shutil.rmtree(target, ignore_errors=True)
         else:
