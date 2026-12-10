@@ -41,3 +41,20 @@ a positive verification result.
   false positives and false negatives, and there is no dedicated licence-plate detector.
 - The HTML page verifies a signature only. It cannot check that dataset files are unchanged
   and it depends on the browser's WebCrypto support for Ed25519.
+
+
+## Policy limitations
+
+A YAML policy is a deterministic gate over the Scan Report; it is not an independent scanner. It can only evaluate evidence the configured scanners produced. A rule that checks OCR patterns is meaningful only when OCR actually ran. Face-count rules count detections across sampled frames, not unique individuals. Policy pass does not mean the dataset is private or legally cleared.
+
+The policy file digest is included in the report, and the report hash is bound into the passport when supplied during passport creation. This proves which policy bytes and report were signed; it does not prove the policy was adequate or that the underlying detectors were accurate.
+
+## Private-key protection
+
+New private keys are encrypted with a passphrase, but encryption does not protect a key after it is unlocked in process memory. A passphrase file is plaintext and must be protected as a secret. Legacy unencrypted private keys remain supported for compatibility. Lethe does not currently integrate with HSMs, KMS, hardware tokens or a centralized key-rotation/revocation service.
+
+## Timestamp and remote storage limitations
+
+The passport created_at value comes from the local system clock. It is not a trusted timestamp and does not prove when the signature existed. RFC 3161 timestamp authority integration is not implemented.
+
+The CLI currently expects a local directory. Native Hugging Face Hub and S3 resolution, authentication, immutable remote object version binding and remote streaming are not implemented. Download or mount the dataset using your approved data-access tooling, pin the revision/version, then scan the resulting local directory.
