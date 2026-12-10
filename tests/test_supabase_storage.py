@@ -45,7 +45,7 @@ def sample_objects():
             "archived_at": None,
             "is_delete_marker": False,
             "is_versioned": True,
-            "metadata": {"size": 26},
+            "metadata": {"size": 27},
             "body": b'{"codebase_version":"v3.0"}',
         },
         {
@@ -63,7 +63,7 @@ def sample_objects():
             "archived_at": None,
             "is_delete_marker": False,
             "is_versioned": True,
-            "metadata": {"size": 14},
+            "metadata": {"size": 15},
             "body": b"PARQUET-CONTENT",
         },
         {
