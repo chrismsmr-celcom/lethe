@@ -11,7 +11,7 @@ Lethe is not a legal compliance certification, consent authority, identity provi
 - LeRobot Dataset v3, identified from meta/info.json.
 - Generic video folders with a manifest.json containing the Lethe video-folder marker.
 
-Other robotics dataset formats, native Hugging Face Hub/S3 acquisition, streaming multi-terabyte manifests, point clouds, depth maps, meshes and geometry are not implemented.
+Other robotics dataset formats, streaming multi-terabyte manifests, point clouds, depth maps, meshes and geometry are not implemented. Optional acquisition adapters support pinned Hugging Face Hub revisions, versioned S3 objects and versioned Supabase Storage objects.
 
 ## High-level pipeline
 
@@ -37,6 +37,7 @@ Other robotics dataset formats, native Hugging Face Hub/S3 acquisition, streamin
 - policy: versioned YAML parsing, strict schema validation and deterministic rule evaluation.
 - crypto: Ed25519 key generation/loading, RFC 8785 canonicalization and signature operations.
 - passport: Dataset Passport model, builder and verifier.
+- hub / s3 / supabase_storage: optional remote dataset acquisition adapters with detached source manifests and exact-revision/version integrity checks.
 - reporting: JSON, Markdown and standalone HTML output.
 
 ## Scan Report and policy boundary
@@ -57,7 +58,7 @@ A signature proves that the corresponding private key signed the payload. It doe
 
 The repository CI workflow runs lint and tests. A separate dataset-gate workflow is documented in docs/ci-integration.md as a template for organizations to adapt. Lethe does not yet ship a maintained composite GitHub Action.
 
-The current key loader reads an encrypted PEM into process memory. It is not an HSM/KMS integration. RFC 3161 trusted timestamping is not implemented; created_at uses the local system clock. Hugging Face Hub and S3 dataset retrieval are not implemented; callers must materialize a supported local directory first.
+The current key loader reads an encrypted PEM into process memory. It is not an HSM/KMS integration. RFC 3161 trusted timestamping is not implemented; created_at uses the local system clock. Hugging Face Hub, versioned S3 and versioned Supabase Storage acquisition are optional adapters. Supabase Storage versioning is Public Alpha; its S3-compatible endpoint does not yet support version-targeted reads, so Lethe uses the native Storage API.
 
 ## Stability and reproducibility
 
