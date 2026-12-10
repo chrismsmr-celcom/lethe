@@ -1,6 +1,6 @@
 """Versioned Dataset Passport data contract."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -49,6 +49,7 @@ class InspectionReference(StrictModel):
     report_path: str | None = None
     report_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     summary: ScanSummary | None = None
+    policy_evaluation: dict[str, Any] | None = None
 
 
 class PassportPayload(StrictModel):
