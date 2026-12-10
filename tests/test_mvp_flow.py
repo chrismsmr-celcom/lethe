@@ -104,10 +104,27 @@ def test_cli_end_to_end_and_tamper_exit_code(tmp_path: Path) -> None:
     demo = tmp_path / "demo"
     assert runner.invoke(app, ["demo", str(demo)]).exit_code == 0
     dataset, out, keys = demo / "dataset", tmp_path / "out", tmp_path / "keys"
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(
+        "version: 1\\nname: permissive-ci\\nrules:\\n"
+        "  max_faces_per_frame: 100\\n"
+        "  fail_on_sensitive_text: false\\n"
+        "  fail_on_sensitive_metadata: false\\n"
+        "  fail_on_quality_limited: false\\n"
+        "  fail_on_incomplete_scan: false\\n",
+        encoding="utf-8",
+    )
     scan = runner.invoke(
-        app, ["scan", str(dataset), "-o", str(out / "r.json"), "--markdown", str(out / "r.md")]
+        app, ["scan", str(dataset), "-o", str(out / "r.json"), "--markdown", str(out / "r.md"), "--policy", str(policy_file)]
     )
     assert scan.exit_code == 0, scan.output
+    report_json = json.loads((out / "r.json").read_text(encoding="utf-8"))
+    assert report_json["policy_evaluation"]["passed"] is True
+    assert report_json["policy_evaluation"]["policy_sha256"]
+    strict_policy = tmp_path / "strict-policy.yaml"
+    strict_policy.write_text("version: 1\\nname: strict\\nrules:\\n  max_faces_per_frame: 0\\n", encoding="utf-8")
+    rejected = runner.invoke(app, ["scan", str(dataset), "--policy", str(strict_policy), "-o", str(out / "rejected.json")])
+    assert rejected.exit_code == 4
     assert "Lethe scan report" in (out / "r.md").read_text(encoding="utf-8")
     assert runner.invoke(app, ["scan", str(dataset), "--fail-on-findings",
                                "-o", str(out / "r2.json")]).exit_code == 3
@@ -122,6 +139,8 @@ def test_cli_end_to_end_and_tamper_exit_code(tmp_path: Path) -> None:
     ok = runner.invoke(app, ["verify", str(out / "p.json"), str(dataset), "-k", str(pub),
                              "--report", str(out / "r.json")])
     assert ok.exit_code == 0 and '"INTACT"' in ok.output
+    signed_passport = json.loads((out / "p.json").read_text(encoding="utf-8"))
+    assert signed_passport["payload"]["inspection"]["policy_evaluation"]["policy_name"] == "permissive-ci"
     with (dataset / "clip_plain.mp4").open("ab") as stream:
         stream.write(b"x")
     bad = runner.invoke(app, ["verify", str(out / "p.json"), str(dataset), "-k", str(pub)])
