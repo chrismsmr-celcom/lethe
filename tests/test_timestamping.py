@@ -53,7 +53,7 @@ def test_verify_response_checks_exact_bytes_and_nonce(monkeypatch: pytest.Monkey
     from datetime import UTC, datetime
     from types import SimpleNamespace
 
-    import lethe.passport.timestamping as timestamping
+    from lethe.passport import timestamping
 
     gen_time = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
     response = SimpleNamespace(tst_info=SimpleNamespace(gen_time=gen_time))
