@@ -32,6 +32,8 @@ def public_key_id(public_key: Ed25519PublicKey) -> str:
 
 
 def generate_keypair(private_path: Path, public_path: Path, password: bytes) -> str:
+    if len(password) < 12:
+        raise PassportError("Private-key passphrase must contain at least 12 characters")
     private_path.parent.mkdir(parents=True, exist_ok=True)
     public_path.parent.mkdir(parents=True, exist_ok=True)
     if private_path.exists() or public_path.exists():
