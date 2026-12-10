@@ -93,6 +93,7 @@ The demo creates synthetic data for a smoke test. It is not an accuracy benchmar
 ## Your own data
 
     pip install -e ".[media,parquet]"
+    pip install -e ".[timestamp]"     # optional trusted timestamp support
     lethe model download yunet          # optional, one-time, checksum-verified model download
     lethe scan ./my-dataset -o ./out/report.json --interval 2 --max-frames 30
 
@@ -111,6 +112,8 @@ The demo creates synthetic data for a smoke test. It is not an accuracy benchmar
     lethe keygen                       generate an encrypted Ed25519 key pair
     lethe passport create <dataset>    sign a Dataset Passport
     lethe verify <passport> <dataset>  verify signature, files, optional report hash
+    lethe passport timestamp <passport> --tsa-url <https-url>  obtain RFC 3161 evidence
+    lethe passport verify-timestamp <passport> <timestamp.json>  verify time evidence offline
     lethe schema                       print the Dataset Passport JSON Schema
     lethe demo <dir>                   generate a synthetic demo dataset
 
