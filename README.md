@@ -17,9 +17,9 @@ It combines dataset inventory, sampled privacy signals, provider declarations an
 Requires Python 3.11+. For a local synthetic smoke test:
 
 ```bash
-pip install -e ".[demo,media]"
-lethe demo ./lethe-demo
-lethe scan ./lethe-demo/dataset --output ./out/report.json --html ./out/report.html
+git clone https://github.com/christopherdikesa/lethe.git && cd lethe
+python -m pip install -e ".[demo,media]"
+lethe demo ./lethe-demo && lethe scan ./lethe-demo/dataset --output ./out/report.json --html ./out/report.html
 ```
 
 The demo is synthetic. It checks that the pipeline runs; it is not an accuracy benchmark.
