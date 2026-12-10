@@ -144,16 +144,19 @@ def _verify_provider_checksum(
     checksum_type = checksum.get("checksum_type")
     if checksum_type != "FULL_OBJECT":
         return "not_verified_provider_checksum_not_full_object"
-    if checksum.get("checksum_sha256"):
-        expected = base64.b64decode(checksum["checksum_sha256"], validate=True).hex()
-        if expected != sha256_hex:
-            raise S3DatasetError(f"S3 full-object SHA-256 mismatch for {key!r}.")
-        return "verified_s3_full_object_sha256"
-    if checksum.get("checksum_sha1"):
-        expected = base64.b64decode(checksum["checksum_sha1"], validate=True).hex()
-        if expected != sha1_hex:
-            raise S3DatasetError(f"S3 full-object SHA-1 mismatch for {key!r}.")
-        return "verified_s3_full_object_sha1"
+    try:
+        if checksum.get("checksum_sha256"):
+            expected = base64.b64decode(checksum["checksum_sha256"], validate=True).hex()
+            if expected != sha256_hex:
+                raise S3DatasetError(f"S3 full-object SHA-256 mismatch for {key!r}.")
+            return "verified_s3_full_object_sha256"
+        if checksum.get("checksum_sha1"):
+            expected = base64.b64decode(checksum["checksum_sha1"], validate=True).hex()
+            if expected != sha1_hex:
+                raise S3DatasetError(f"S3 full-object SHA-1 mismatch for {key!r}.")
+            return "verified_s3_full_object_sha1"
+    except (ValueError, TypeError) as exc:
+        raise S3DatasetError(f"S3 returned an invalid full-object checksum for {key!r}.") from exc
     return "not_provided_by_s3"
 
 
@@ -294,11 +297,11 @@ def download_s3_dataset(
         if created_target:
             shutil.rmtree(target, ignore_errors=True)
         else:
-            for path in sorted(target.rglob("*"), reverse=True):
-                if path.is_file() or path.is_symlink():
+            for path in target.iterdir():
+                if path.is_dir() and not path.is_symlink():
+                    shutil.rmtree(path, ignore_errors=True)
+                else:
                     path.unlink(missing_ok=True)
-                elif path.is_dir():
-                    path.rmdir()
         raise
     return {
         "status": "DOWNLOADED_AND_VERSION_PINNED",
@@ -334,6 +337,8 @@ def verify_s3_dataset(
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise S3DatasetError(f"Could not read S3 source manifest: {exc}") from exc
+    if not isinstance(manifest, dict):
+        raise S3DatasetError("S3 source manifest must be a JSON object.")
     if (
         manifest.get("schema") != _MANIFEST_SCHEMA
         or manifest.get("bucket") != bucket
@@ -348,16 +353,23 @@ def verify_s3_dataset(
     for record in records:
         if not isinstance(record, dict):
             raise S3DatasetError("S3 source manifest contains an invalid file record.")
-        relative = _safe_key_path(record.get("key", ""), prefix)
-        if relative.as_posix() != record.get("path"):
+        key = record.get("key")
+        path_name = record.get("path")
+        if not isinstance(key, str) or not isinstance(path_name, str):
+            raise S3DatasetError("S3 source manifest contains an invalid object key or path.")
+        relative = _safe_key_path(key, prefix)
+        if relative.as_posix() != path_name:
             raise S3DatasetError("S3 source manifest contains inconsistent object paths.")
-        if record["path"] in expected_paths:
+        if path_name in expected_paths:
             raise S3DatasetError("S3 source manifest contains duplicate file paths.")
         if not isinstance(record.get("version_id"), str) or record["version_id"] in {"", "null"}:
             raise S3DatasetError("S3 source manifest contains a non-immutable VersionId.")
-        if not re.fullmatch(r"[0-9a-f]{64}", record.get("sha256", "")):
+        if not isinstance(record.get("size_bytes"), int) or record["size_bytes"] < 0:
+            raise S3DatasetError("S3 source manifest contains an invalid file size.")
+        digest = record.get("sha256")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise S3DatasetError("S3 source manifest contains an invalid SHA-256 digest.")
-        expected_paths.add(record["path"])
+        expected_paths.add(path_name)
     actual_paths = _local_files(root)
     if actual_paths != expected_paths:
         raise S3DatasetError(
