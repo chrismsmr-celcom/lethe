@@ -1,4 +1,4 @@
-# Scan Report v0.4.0
+# Scan Report v0.5.0
 
 Produced by Lethe scan. The report records what was inspected and what was found.
 
