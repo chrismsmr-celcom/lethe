@@ -167,6 +167,9 @@ def download_hub_dataset(
     target = Path(output_dir).expanduser().resolve()
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         raise HubDatasetError("Download destination must not exist or must be an empty directory.")
+    manifest_path = target.parent / f"{target.name}.lethe-hub.json"
+    if manifest_path.exists():
+        raise HubDatasetError(f"Refusing to overwrite existing source manifest: {manifest_path}")
     commit_sha, expected = _resolve_snapshot(repo_id, revision, token)
     target.mkdir(parents=True, exist_ok=True)
 
@@ -201,9 +204,6 @@ def download_hub_dataset(
         "file_count": len(records),
         "files": records,
     }
-    manifest_path = target.parent / f"{target.name}.lethe-hub.json"
-    if manifest_path.exists():
-        raise HubDatasetError(f"Refusing to overwrite existing source manifest: {manifest_path}")
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return {
         "status": "DOWNLOADED_AND_VERIFIED",
