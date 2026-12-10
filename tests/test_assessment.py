@@ -3,8 +3,14 @@ from typer.testing import CliRunner
 from lethe.cli import app
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.models import (
-    ReportDataset, SamplingPolicy, ScanReport, ScanSummary, ScannerResult,
-    VideoResult, TabularFileResult, TabularFinding,
+    ReportDataset,
+    SamplingPolicy,
+    ScannerResult,
+    ScanReport,
+    ScanSummary,
+    TabularFileResult,
+    TabularFinding,
+    VideoResult,
 )
 
 
