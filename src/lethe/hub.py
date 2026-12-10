@@ -45,12 +45,13 @@ def _safe_relative_path(name: str) -> PurePosixPath:
     if (
         not name
         or path.is_absolute()
-        or "\\" in name
+        or chr(92) in name
+        or path.as_posix() != name
+        or (path.parts and ":" in path.parts[0])
         or any(part in {"", ".", ".."} for part in path.parts)
     ):
         raise HubDatasetError(f"Unsafe path reported by Hugging Face Hub: {name!r}")
     return path
-
 
 def _resolve_snapshot(repo_id: str, revision: str, token: str | None):
     try:
