@@ -55,6 +55,6 @@ New private keys are encrypted with a passphrase, but encryption does not protec
 
 ## Timestamp and remote storage limitations
 
-The passport created_at value comes from the local system clock. It is not a trusted timestamp and does not prove when the signature existed. RFC 3161 timestamp authority integration is not implemented.
+The passport created_at value comes from the local system clock and is not trusted time. The optional RFC 3161 command creates detached timestamp evidence over the exact passport bytes. Its validity depends on the selected TSA and trusted root bundle; it does not validate passport claims or dataset legality. The timestamp is not embedded in the passport, so passport and timestamp evidence must be retained together. Timestamping sends a cryptographic digest to the TSA, not the passport or dataset content.
 
 The CLI currently expects a local directory. Native Hugging Face Hub and S3 resolution, authentication, immutable remote object version binding and remote streaming are not implemented. Download or mount the dataset using your approved data-access tooling, pin the revision/version, then scan the resulting local directory.
