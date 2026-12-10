@@ -28,8 +28,7 @@ lethe s3 download s3://my-robot-datasets/lerobot/run-001/ \
   --output ./datasets/run-001
 ~~~
 
-On Windows PowerShell, use a Windows path for `--output`, for example
-`.datasetsun-001`. The same command syntax works on Windows, macOS and Linux.
+On Windows PowerShell, use a Windows path for `--output`, for example `./datasets/run-001`. The same command syntax works on Windows, macOS and Linux.
 
 To use a named AWS profile:
 
