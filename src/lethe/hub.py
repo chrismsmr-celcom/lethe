@@ -44,8 +44,11 @@ def _safe_relative_path(name: str) -> PurePosixPath:
     path = PurePosixPath(name)
     if (
         not name
+        or not path.parts
         or path.is_absolute()
         or chr(92) in name
+        or chr(0) in name
+        or ":" in name
         or path.as_posix() != name
         or (path.parts and ":" in path.parts[0])
         or any(part in {"", ".", ".."} for part in path.parts)
