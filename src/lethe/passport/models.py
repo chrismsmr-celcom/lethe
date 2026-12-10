@@ -53,7 +53,7 @@ class InspectionReference(StrictModel):
 
 
 class SupabaseSourceReference(StrictModel):
-    schema: Literal["lethe-supabase-source-1"]
+    manifest_schema: Literal["lethe-supabase-source-1"]
     manifest_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     bucket: str
     prefix: str
