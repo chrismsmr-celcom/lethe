@@ -38,7 +38,8 @@ privacy scan, and provider declarations about provenance and consent.
 - [CI integration](docs/ci-integration.md) — GitHub Actions workflow template, secret handling and pipeline design.
 - [Scan Report reference](docs/scan-report.md)
 - [Dataset Passport reference](docs/dataset-passport.md) — signing, verification and optional RFC 3161 timestamp evidence.
-- [Hugging Face Hub datasets](docs/huggingface-hub.md) — pinned downloads and upstream file-integrity verification.\n- [S3 datasets](docs/s3-datasets.md) — version-pinned object downloads and remote/local integrity verification.
+- [Hugging Face Hub datasets](docs/huggingface-hub.md) — pinned downloads and upstream file-integrity verification.
+- [S3 datasets](docs/s3-datasets.md) — version-pinned object downloads and remote/local integrity verification.
 - [Architecture](docs/architecture.md)
 - [Limitations and trust model](docs/limitations.md)
 
@@ -116,7 +117,9 @@ The demo creates synthetic data for a smoke test. It is not an accuracy benchmar
     lethe passport timestamp <passport> --tsa-url <https-url>  obtain RFC 3161 evidence
     lethe passport verify-timestamp <passport> <timestamp.json>  verify time evidence offline
     lethe hub download <repo_id> --revision <branch-or-sha> --output <dir>  download pinned Hub dataset
-    lethe hub verify <repo_id> <dir> --revision <commit-sha>  verify against Hub metadata\n    lethe s3 download s3://bucket/prefix --output <dir>  download exact S3 object versions\n    lethe s3 verify s3://bucket/prefix <dir> --manifest <file>  compare local files with pinned S3 versions
+    lethe hub verify <repo_id> <dir> --revision <commit-sha>  verify against Hub metadata
+    lethe s3 download s3://bucket/prefix --output <dir>  download exact S3 object versions
+    lethe s3 verify s3://bucket/prefix <dir> --manifest <file>  compare local files with pinned S3 versions
     lethe schema                       print the Dataset Passport JSON Schema
     lethe demo <dir>                   generate a synthetic demo dataset
 
