@@ -37,7 +37,8 @@ privacy scan, and provider declarations about provenance and consent.
 - [Policies and encrypted keys](docs/policies-and-keys.md) — YAML schema, policy semantics, exit codes, encrypted Ed25519 keys and secure automation.
 - [CI integration](docs/ci-integration.md) — GitHub Actions workflow template, secret handling and pipeline design.
 - [Scan Report reference](docs/scan-report.md)
-- [Dataset Passport reference](docs/dataset-passport.md) — signing, verification and optional RFC 3161 timestamp evidence.\n- [Hugging Face Hub datasets](docs/huggingface-hub.md) — pinned downloads and upstream file-integrity verification.
+- [Dataset Passport reference](docs/dataset-passport.md) — signing, verification and optional RFC 3161 timestamp evidence.
+- [Hugging Face Hub datasets](docs/huggingface-hub.md) — pinned downloads and upstream file-integrity verification.
 - [Architecture](docs/architecture.md)
 - [Limitations and trust model](docs/limitations.md)
 
@@ -113,7 +114,9 @@ The demo creates synthetic data for a smoke test. It is not an accuracy benchmar
     lethe passport create <dataset>    sign a Dataset Passport
     lethe verify <passport> <dataset>  verify signature, files, optional report hash
     lethe passport timestamp <passport> --tsa-url <https-url>  obtain RFC 3161 evidence
-    lethe passport verify-timestamp <passport> <timestamp.json>  verify time evidence offline\n    lethe hub download <repo_id> --revision <branch-or-sha> --output <dir>  download pinned Hub dataset\n    lethe hub verify <repo_id> <dir> --revision <commit-sha>  verify against Hub metadata
+    lethe passport verify-timestamp <passport> <timestamp.json>  verify time evidence offline
+    lethe hub download <repo_id> --revision <branch-or-sha> --output <dir>  download pinned Hub dataset
+    lethe hub verify <repo_id> <dir> --revision <commit-sha>  verify against Hub metadata
     lethe schema                       print the Dataset Passport JSON Schema
     lethe demo <dir>                   generate a synthetic demo dataset
 
