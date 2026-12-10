@@ -335,9 +335,9 @@ def hub_verify(
 def s3_download(
     source_uri: str,
     output: Path = typer.Option(..., "--output", "-o", help="New or empty destination directory."),  # noqa: B008
-    region: str | None = typer.Option(None, "--region", help="AWS region; otherwise use the SDK credential/configuration chain."),
-    profile: str | None = typer.Option(None, "--profile", help="AWS shared-config profile name."),
-    endpoint_url: str | None = typer.Option(None, "--endpoint-url", help="Optional S3-compatible endpoint URL."),
+    region: str | None = typer.Option(None, "--region", help="AWS region; otherwise use the SDK credential/configuration chain."),  # noqa: B008
+    profile: str | None = typer.Option(None, "--profile", help="AWS shared-config profile name."),  # noqa: B008
+    endpoint_url: str | None = typer.Option(None, "--endpoint-url", help="Optional S3-compatible endpoint URL."),  # noqa: B008
 ) -> None:
     """Download current S3 object versions and record their immutable VersionIds."""
     try:
