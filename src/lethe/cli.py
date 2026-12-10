@@ -25,8 +25,10 @@ app = typer.Typer(
 )
 passport_app = typer.Typer(help="Create and manage signed Dataset Passports.")
 model_app = typer.Typer(help="Download and manage optional, checksum-verified detection models.")
+hub_app = typer.Typer(help="Download and verify datasets from Hugging Face Hub.")
 app.add_typer(passport_app, name="passport")
 app.add_typer(model_app, name="model")
+app.add_typer(hub_app, name="hub")
 
 
 @app.command()
@@ -290,6 +292,41 @@ def demo(output_dir: Path = typer.Argument(Path("./lethe-demo"))) -> None:  # no
     typer.echo(f"Demo dataset: {dataset}")
     typer.echo(f"Example claims: {output_dir / 'claims.json'}")
     typer.echo("Next: lethe scan, lethe keygen, lethe passport create, lethe verify (see README).")
+
+
+
+@hub_app.command("download")
+def hub_download(
+    repo_id: str,
+    output: Path = typer.Option(..., "--output", "-o", help="Empty destination directory for the dataset."),
+    revision: str = typer.Option("main", "--revision", help="Hub branch, tag or commit; it is resolved and downloaded by commit SHA."),
+) -> None:
+    """Download a Hugging Face dataset at a pinned commit and verify every file."""
+    try:
+        from lethe.hub import download_hub_dataset
+
+        result = download_hub_dataset(repo_id, output, revision=revision)
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+
+
+@hub_app.command("verify")
+def hub_verify(
+    repo_id: str,
+    dataset: Path,
+    revision: str = typer.Option(..., "--revision", help="Exact 40-character Hub commit SHA."),
+) -> None:
+    """Verify a local Hub dataset against its immutable upstream commit."""
+    try:
+        from lethe.hub import verify_hub_dataset
+
+        result = verify_hub_dataset(repo_id, dataset, revision=revision)
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
 
 
 @model_app.command("download")
