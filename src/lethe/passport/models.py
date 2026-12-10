@@ -52,8 +52,17 @@ class InspectionReference(StrictModel):
     policy_evaluation: dict[str, Any] | None = None
 
 
+class SupabaseSourceReference(StrictModel):
+    schema: Literal["lethe-supabase-source-1"]
+    manifest_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    bucket: str
+    prefix: str
+    file_count: int = Field(ge=1)
+    total_size_bytes: int = Field(ge=0)
+
+
 class PassportPayload(StrictModel):
-    schema_version: Literal["0.3.0"] = "0.3.0"
+    schema_version: Literal["0.3.0", "0.4.0"] = "0.4.0"
     passport_id: str
     created_at: str
     lethe_version: str
@@ -62,6 +71,7 @@ class PassportPayload(StrictModel):
     inventory_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     path_salt: str = Field(pattern=r"^[a-f0-9]{32}$")
     files: tuple[FileRecord, ...]
+    source: SupabaseSourceReference | None = None
     inspection: InspectionReference = Field(default_factory=InspectionReference)
     provenance: ProvenanceDeclarations = Field(default_factory=ProvenanceDeclarations)
     consent: ConsentDeclarations = Field(default_factory=ConsentDeclarations)

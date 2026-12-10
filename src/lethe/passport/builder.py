@@ -21,6 +21,7 @@ from lethe.passport.models import (
     PassportSignature,
     ProvenanceDeclarations,
 )
+from lethe.passport.source import load_supabase_source_reference
 from lethe.scan.models import ScanReport
 
 
@@ -31,10 +32,11 @@ def create_passport(
     report_path: Path | None = None,
     claims_path: Path | None = None,
     private_key_password: bytes | None = None,
+    source_manifest_path: Path | None = None,
 ) -> DatasetPassport:
     descriptor = detect_dataset(dataset_root)
     root = descriptor.root
-    for output in (report_path, claims_path):
+    for output in (report_path, claims_path, source_manifest_path):
         if output is not None:
             resolved = output.expanduser().resolve()
             if resolved == root or root in resolved.parents:
@@ -86,6 +88,8 @@ def create_passport(
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError, TypeError, ValueError) as exc:
             raise PassportError("Invalid claims file") from exc
 
+    source_reference = load_supabase_source_reference(source_manifest_path) if source_manifest_path is not None else None
+
     payload = PassportPayload(
         passport_id=str(uuid.uuid4()),
         created_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
@@ -100,6 +104,7 @@ def create_passport(
         inventory_sha256=current_digest,
         path_salt=path_salt,
         files=files,
+        source=source_reference,
         inspection=inspection,
         provenance=provenance,
         consent=consent,

@@ -121,3 +121,57 @@ def test_missing_file_is_reported_without_disclosing_path(tmp_path: Path) -> Non
     assert result["status"] == "MODIFIED"
     assert len(result["missing_file_ids"]) == 1
     assert "file-000.parquet" not in json.dumps(result)
+
+
+def test_supabase_source_manifest_is_bound_to_passport_and_verified(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path / "dataset")
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    generate_keypair(private_key, public_key, b"test-passphrase-123")
+    source = tmp_path / "source.json"
+    source.write_text(json.dumps({
+        "schema": "lethe-supabase-source-1",
+        "project_url": "https://example.supabase.co",
+        "bucket": "lethe-physical-ai",
+        "prefix": "lerobot/run-001/",
+        "versioning_required": True,
+        "file_count": 1,
+        "total_size_bytes": 4,
+        "files": [{
+            "path": "lerobot/run-001/meta/info.json",
+            "relative_path": "meta/info.json",
+            "version_id": "immutable-v2",
+            "size_bytes": 4,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }]
+    }), encoding="utf-8")
+    passport = create_passport(
+        dataset, private_key, private_key_password=b"test-passphrase-123",
+        source_manifest_path=source,
+    )
+    passport_path = tmp_path / "passport.json"
+    passport_path.write_text(passport.model_dump_json(), encoding="utf-8")
+
+    result = verify_passport(passport_path, dataset, public_key, source_manifest_path=source)
+    assert result["status"] == "INTACT"
+    assert result["source_manifest_verified"] is True
+    assert verify_passport(passport_path, dataset, public_key)["status"] == "SOURCE_MISMATCH"
+
+    source.write_text(source.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    assert verify_passport(
+        passport_path, dataset, public_key, source_manifest_path=source
+    )["status"] == "SOURCE_MISMATCH"
+
+
+def test_passport_rejects_invalid_supabase_source_manifest(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path / "dataset")
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    generate_keypair(private_key, public_key, b"test-passphrase-123")
+    source = tmp_path / "source.json"
+    source.write_text('{"schema":"lethe-supabase-source-1","files":[]}', encoding="utf-8")
+    with pytest.raises(PassportError, match="at least one file"):
+        create_passport(
+            dataset, private_key, private_key_password=b"test-passphrase-123",
+            source_manifest_path=source,
+        )

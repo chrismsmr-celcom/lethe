@@ -18,6 +18,7 @@ VerificationStatus = Literal[
     "INTACT",
     "MODIFIED",
     "REPORT_MISMATCH",
+    "SOURCE_MISMATCH",
     "SIGNATURE_INVALID",
     "KEY_NOT_TRUSTED",
     "INVALID_PASSPORT",
@@ -29,6 +30,7 @@ def verify_passport(
     dataset_root: Path,
     trusted_public_key_path: Path,
     report_path: Path | None = None,
+    source_manifest_path: Path | None = None,
 ) -> dict:
     try:
         raw = json.loads(passport_path.read_text(encoding="utf-8"))
@@ -47,6 +49,20 @@ def verify_passport(
 
     if not verify_payload(raw["payload"], passport.signature.value, trusted_key):
         return {"status": "SIGNATURE_INVALID", "message": "Ed25519 signature verification failed."}
+
+    signed_source = passport.payload.source
+    if signed_source is not None:
+        if source_manifest_path is None:
+            return {"status": "SOURCE_MISMATCH", "message": "Passport requires its detached Supabase source manifest."}
+        try:
+            from lethe.passport.source import load_supabase_source_reference
+            supplied_source = load_supabase_source_reference(source_manifest_path)
+        except (PassportError, OSError, ValueError) as exc:
+            return {"status": "SOURCE_MISMATCH", "message": f"Cannot validate source manifest: {exc}"}
+        if supplied_source != signed_source:
+            return {"status": "SOURCE_MISMATCH", "message": "Source manifest hash or metadata does not match the signed passport."}
+    elif source_manifest_path is not None:
+        return {"status": "SOURCE_MISMATCH", "message": "A source manifest was supplied but is not bound by this passport."}
 
     try:
         descriptor = detect_dataset(dataset_root)
@@ -101,6 +117,7 @@ def verify_passport(
         "status": "INTACT",
         "passport_id": passport.payload.passport_id,
         "files_verified": len(expected),
+        "source_manifest_verified": signed_source is not None,
         "signer_key_id": actual_key_id,
         "inspection_status": inspection.status,
         "inspection_overall": inspection.summary.overall if inspection.summary else None,
