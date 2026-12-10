@@ -83,6 +83,7 @@ def evaluate_policy(report: ScanReport, policy: ScanPolicy) -> dict[str, Any]:
     return {
         "policy_version": policy.version,
         "policy_name": policy.name,
+        "rules": rules.model_dump(mode="json"),
         "passed": not violations,
         "violations": violations,
     }
