@@ -76,7 +76,8 @@ python -m pip install --upgrade pip
 | `python -m pip install -e ".[media]"` | Video decoding and image processing. |
 | `python -m pip install -e ".[ocr]"` | Offline OCR for text visible in sampled frames. |
 | `python -m pip install -e ".[parquet]"` | LeRobot Parquet inspection through PyArrow. |
-| `python -m pip install -e ".[timestamp]"` | RFC 3161 timestamp creation and verification (requests, certifi and rfc3161-client). |\n| `python -m pip install -e ".[hub]"` | Native Hugging Face Hub dataset download with pinned revisions and file-integrity checks. |
+| `python -m pip install -e ".[timestamp]"` | RFC 3161 timestamp creation and verification (requests, certifi and rfc3161-client). |
+| `python -m pip install -e ".[hub]"` | Native Hugging Face Hub dataset download with pinned revisions and file-integrity checks. |
 | `python -m pip install -e ".[media,ocr,parquet]"` | Recommended full local inspection setup. |
 | `python -m pip install -e ".[dev,demo,parquet]"` | Contributor setup with tests, linting, demo and Parquet support. |
 
@@ -171,7 +172,18 @@ lethe model download yunet
 
 The model is stored in the user cache by default. For offline machines, transfer the model file through your approved process and pass --face-model-path. The Haar fallback remains available. Model installation does not guarantee that every face will be detected.
 
-## 8. Download from Hugging Face Hub (optional)\n\nInstall the Hub extra and follow [Hugging Face Hub datasets](huggingface-hub.md) to download a public or authenticated dataset at a pinned commit and verify its file metadata.\n\n~~~bash\npython -m pip install -e ".[hub]"\nlethe hub download lerobot/aloha_sim_insertion_human --revision main --output ./datasets/aloha_sim_insertion_human\n~~~\n\nThe command prints the resolved immutable commit SHA. Keep it and use it with `lethe hub verify` for later verification.\n\n## 9. Create and verify a signed Dataset Passport
+## 8. Download from Hugging Face Hub (optional)
+
+Install the Hub extra and follow [Hugging Face Hub datasets](huggingface-hub.md) to download a public or authenticated dataset at a pinned commit and verify its file metadata.
+
+~~~bash
+python -m pip install -e ".[hub]"
+lethe hub download lerobot/aloha_sim_insertion_human --revision main --output ./datasets/aloha_sim_insertion_human
+~~~
+
+The command prints the resolved immutable commit SHA. Keep it and use it with `lethe hub verify` for later verification.
+
+## 9. Create and verify a signed Dataset Passport
 
 Generate the key pair once:
 
