@@ -40,26 +40,41 @@ privacy scan, and provider declarations about provenance and consent.
 
 ## Try it in two minutes
 
-    python -m venv .venv && source .venv/bin/activate     # Windows: .venv\\Scripts\\Activate.ps1
-    pip install -e ".[demo]"          # media + demo extras (OpenCV, PyAV, scikit-image)
+The full [installation guide](docs/installation.md) includes setup paths for Windows PowerShell, Windows Command Prompt, macOS and Linux.
 
-    lethe demo ./lethe-demo            # synthetic dataset: one clip with a face, one geotagged
-    lethe scan ./lethe-demo/dataset -o ./out/report.json --markdown ./out/report.md
-    lethe keygen -o ./keys
-    lethe passport create ./lethe-demo/dataset -k ./keys/lethe-ed25519-private.pem \\
-        -o ./out/passport.json --report ./out/report.json --claims ./lethe-demo/claims.json
-    lethe verify ./out/passport.json ./lethe-demo/dataset \\
-        -k ./keys/lethe-ed25519-public.pem --report ./out/report.json      # -> INTACT
+**macOS / Linux**
+~~~bash
+git clone https://github.com/christopherdikesa/lethe.git
+cd lethe
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[demo,media]"
+lethe demo ./lethe-demo
+lethe scan ./lethe-demo/dataset --output ./out/report.json --markdown ./out/report.md
+lethe keygen --output-dir ./keys
+~~~
 
-    echo x >> ./lethe-demo/dataset/clip_plain.mp4
-    lethe verify ./out/passport.json ./lethe-demo/dataset \\
-        -k ./keys/lethe-ed25519-public.pem                                  # -> MODIFIED (exit 1)
+**Windows PowerShell**
+~~~powershell
+git clone https://github.com/christopherdikesa/lethe.git
+cd lethe
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[demo,media]"
+lethe demo .\lethe-demo
+lethe scan .\lethe-demo\dataset --output .\out\report.json --markdown .\out\report.md
+lethe keygen --output-dir .\keys
+~~~
 
-Outputs (reports, passports, keys) must live **outside** the dataset directory.
+The key-generation command prompts for a passphrase. Complete passport creation and verification by following the [installation guide](docs/installation.md). Keep reports, passports and keys outside the dataset directory.
+
+The demo creates synthetic data for a smoke test. It is not an accuracy benchmark.
 
 ## New in 0.5.0
 
-    pip install -e ".[ocr]"                       # adds offline OCR (RapidOCR + onnxruntime)
+    pip install -e ".[media,ocr]"                  # video decoding + offline OCR (RapidOCR + onnxruntime)
     lethe scan ./dataset -o ./out/report.json --html ./out/report.html     # OCR runs automatically if installed
     lethe scan ./dataset --ocr off --no-robust ...                          # faster, weaker
     lethe report ./out/report.json --html ./out/report.html --passport ./out/passport.json
@@ -90,7 +105,7 @@ Outputs (reports, passports, keys) must live **outside** the dataset directory.
     lethe scan <dataset>               sampled privacy scan -> Scan Report (--face-model auto|haar|yunet)
     lethe model download yunet         download the pinned YuNet ONNX model (MIT)
     lethe report <report.json>         render a Scan Report as Markdown
-    lethe keygen                       generate an Ed25519 key pair
+    lethe keygen                       generate an encrypted Ed25519 key pair
     lethe passport create <dataset>    sign a Dataset Passport
     lethe verify <passport> <dataset>  verify signature, files, optional report hash
     lethe schema                       print the Dataset Passport JSON Schema
@@ -105,7 +120,7 @@ Outputs (reports, passports, keys) must live **outside** the dataset directory.
 - Consent and provenance are **declarations by the provider**, not validated facts.
 - A valid signature proves control of a key, not the identity of its holder.
 
-See `docs/limitations.md`, `docs/scan-report.md`, and `docs/dataset-passport.md`.
+See `docs/limitations.md`, `docs/scan-report.md`, `docs/dataset-passport.md`, `docs/policies-and-keys.md`, and `docs/ci-integration.md`.
 
 The real LeRobot v3 integration test is opt-in. Run the GitHub Actions workflow
 **Real LeRobot v3 integration** to download the public LIBERO spatial suite and exercise
