@@ -1,3 +1,6 @@
+from typer.testing import CliRunner
+
+from lethe.cli import app
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.models import (
     ReportDataset, SamplingPolicy, ScanReport, ScanSummary, ScannerResult,
@@ -82,3 +85,21 @@ def test_assessment_does_not_report_zero_when_face_scanner_unavailable():
     )
     page = render_assessment_html(report, organization="Lab", dataset_name="data")
     assert ">Not available<" in page
+
+def test_assessment_cli_writes_recipient_specific_html(tmp_path):
+    report_path = tmp_path / "scan.json"
+    report_path.write_text(sample_report().model_dump_json(), encoding="utf-8")
+    output = tmp_path / "assessment.html"
+    result = CliRunner().invoke(
+        app,
+        [
+            "assessment", str(report_path),
+            "--organization", "Robotics Lab",
+            "--dataset-name", "warehouse-v2",
+            "--html", str(output),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    page = output.read_text(encoding="utf-8")
+    assert "Robotics Lab" in page
+    assert "warehouse-v2" in page
