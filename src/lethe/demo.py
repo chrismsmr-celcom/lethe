@@ -69,9 +69,27 @@ def create_demo_dataset(output_dir: Path) -> Path:
     face_frames = [np.roll(portrait, shift, axis=1) for shift in range(0, 60, 2)]
     _write_clip(cv2, dataset / "clip_with_face.mp4", face_frames)
 
-    ramp = np.tile(np.linspace(0, 255, 320, dtype=np.uint8), (240, 1))
-    plain = [cv2.merge([np.roll(ramp, s * 5, axis=1)] * 3) for s in range(30)]
+    rng = np.random.default_rng(7)
+    ramp = np.tile(np.linspace(40, 215, 320, dtype=np.float32), (240, 1))
+    plain = []
+    for shift in range(30):
+        textured = np.roll(ramp, shift * 5, axis=1) + rng.normal(0, 25, ramp.shape)
+        plain.append(cv2.merge([np.clip(textured, 0, 255).astype(np.uint8)] * 3))
     _write_clip(cv2, dataset / "clip_plain.mp4", plain)
+
+    # Hard case: the same face in very low light. A plain detector misses it; the robust
+    # mode (default) recovers it with contrast enhancement.
+    dark_frames = [(frame * 0.12).astype(np.uint8) for frame in face_frames]
+    _write_clip(cv2, dataset / "clip_dark_face.mp4", dark_frames)
+
+    # On-screen text with fake contact details, for the OCR scanner (needs the [ocr] extra).
+    text_frame = np.full((240, 640, 3), 255, np.uint8)
+    for line, label in enumerate(("demo.user@example.com", "Call +1 415 555 0134")):
+        cv2.putText(
+            text_frame, label, (20, 70 + 80 * line), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 0, 0), 2
+        )
+    text_frames = [np.roll(text_frame, shift, axis=0) for shift in range(0, 30, 3)]
+    _write_clip(cv2, dataset / "clip_screen_text.mp4", text_frames)
 
     staging = output_dir / "_staging.mp4"
     _write_clip(cv2, staging, plain)

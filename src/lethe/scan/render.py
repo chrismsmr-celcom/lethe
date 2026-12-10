@@ -36,6 +36,11 @@ def render_markdown(report: ScanReport) -> str:
         f"- With face detections: {s.videos_with_face_detections}",
         f"- With an audio stream: {s.videos_with_audio}",
         f"- With sensitive metadata tags: {s.videos_with_sensitive_metadata}",
+        (
+            f"- With detected text (OCR): {s.videos_with_text} "
+            f"(sensitive text patterns: {s.videos_with_sensitive_text})"
+        ),
+        f"- Quality-limited videos (negative results less reliable): {s.videos_quality_limited}",
         "",
         "## Scanners",
         "",
@@ -50,8 +55,11 @@ def render_markdown(report: ScanReport) -> str:
     lines += ["", "## Videos", ""]
     if report.videos:
         lines += [
-            "| Video ID | Sampling | Faces | Frames with faces | Audio | Sensitive tags |",
-            "| --- | --- | --- | --- | --- | --- |",
+            (
+                "| Video ID | Sampling | Faces | Frames with faces | Text | Text patterns "
+                "| Quality | Audio | Sensitive tags |"
+            ),
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for video in report.videos:
             audio = "unknown" if video.has_audio is None else ("yes" if video.has_audio else "no")
@@ -61,9 +69,19 @@ def render_markdown(report: ScanReport) -> str:
                 if video.sampling_complete
                 else f"PARTIAL {len(video.sampled_frame_indices)}/{video.planned_sample_count}"
             )
+            patterns = ", ".join(
+                f"{key}x{count}" for key, count in sorted(video.text_pattern_counts.items())
+            ) or "-"
+            quality = (
+                f"dark {video.frames_low_light}/blur {video.frames_blurry}/"
+                f"glare {video.frames_glare}/flat {video.frames_low_contrast}"
+                + (" LIMITED" if video.quality_limited else "")
+            )
             lines.append(
                 f"| {video.path_id[:12]} | {sampling} | {video.face_outcome} | "
-                f"{video.frames_with_faces}/{len(video.sampled_frame_indices)} | {audio} | {tags} |"
+                f"{video.frames_with_faces}/{len(video.sampled_frame_indices)} | "
+                f"{video.text_outcome} {video.frames_with_text}/{video.text_frames_examined} | "
+                f"{patterns} | {quality} | {audio} | {tags} |"
             )
     else:
         lines.append("_No videos._")

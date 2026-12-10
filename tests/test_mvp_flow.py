@@ -36,7 +36,7 @@ def test_passport_embeds_signed_scan_summary(tmp_path: Path) -> None:
     assert passport.payload.inspection.status == (
         "complete" if passport.payload.inspection.summary.complete else "partial"
     )
-    assert passport.payload.inspection.summary.videos_with_face_detections == 1
+    assert passport.payload.inspection.summary.videos_with_face_detections == 2
     path = out / "passport.json"
     path.write_text(passport.model_dump_json(indent=2), encoding="utf-8")
 

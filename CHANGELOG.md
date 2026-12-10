@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 (unreleased)
+- Robust face detection: contrast/gamma, sharpen, upscale and rotation retries (`--robust`, default on).
+- Per-frame quality metrics and `quality_limited` videos; limited videos can no longer yield a
+  `no_detections_in_sample` verdict.
+- OCR scanner (RapidOCR, optional `[ocr]` extra): counts text regions and sensitive patterns
+  (email, URL, phone, payment card, ID-like, IP, plate-like); mirrored-text variant; never stores text.
+- Self-contained HTML report (`scan --html`, `report --html [--passport]`) with in-browser
+  Ed25519 signature verification (tested against RFC 8785 canonicalization under Node).
+- Scan Report schema 0.4.0 (new fields are optional with defaults; 0.2.0/0.3.0 reports still load).
+- `benchmarks/eval_faces.py` to measure recall under degraded conditions.
+- Demo dataset now includes a dark-face clip and an on-screen-text clip.
+
 ## 0.4.0 (unreleased)
 - Add optional PyArrow-backed Parquet scanning for LeRobot v3 datasets.
 - Stream rows in bounded batches; report schema-level identity/contact/location/motion signals and aggregate string-pattern counts without storing cell values.

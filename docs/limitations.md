@@ -30,3 +30,14 @@ Lethe is an inspection and evidence tool. It is not a legal compliance certifica
 
 Lethe must preserve unknown and unavailable states. It must never convert missing evidence into
 a positive verification result.
+- Enhancement variants (low-light, sharpen, upscale, rotation) raise recall on some hard frames
+  but guarantee nothing. Very small faces, heavy occlusion, masks, extreme angles and faces seen
+  only as reflections in mirrors, glass or screens may still be missed.
+- Frame-quality checks are simple heuristics. Bright white screens or documents can be flagged
+  as glare, and dark but valid scenes as low light. A quality-limited video's negative results
+  are explicitly unreliable; the reverse (good quality) does not make a negative result proof.
+- OCR reads a bounded subset of sampled frames, and can miss small, stylised, low-resolution or
+  partly hidden text. Pattern matches (phone, ID-like, plate-like) are heuristics: they produce
+  false positives and false negatives, and there is no dedicated licence-plate detector.
+- The HTML page verifies a signature only. It cannot check that dataset files are unchanged
+  and it depends on the browser's WebCrypto support for Ed25519.
