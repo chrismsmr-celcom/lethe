@@ -294,12 +294,11 @@ def demo(output_dir: Path = typer.Argument(Path("./lethe-demo"))) -> None:  # no
     typer.echo("Next: lethe scan, lethe keygen, lethe passport create, lethe verify (see README).")
 
 
-
 @hub_app.command("download")
 def hub_download(
     repo_id: str,
-    output: Path = typer.Option(..., "--output", "-o", help="Empty destination directory for the dataset."),
-    revision: str = typer.Option("main", "--revision", help="Hub branch, tag or commit; it is resolved and downloaded by commit SHA."),
+    output: Path = typer.Option(..., "--output", "-o", help="Empty destination directory for the dataset."),  # noqa: B008
+    revision: str = typer.Option("main", "--revision", help="Hub branch, tag or commit; it is resolved and downloaded by commit SHA."),  # noqa: B008
 ) -> None:
     """Download a Hugging Face dataset at a pinned commit and verify every file."""
     try:
@@ -316,7 +315,7 @@ def hub_download(
 def hub_verify(
     repo_id: str,
     dataset: Path,
-    revision: str = typer.Option(..., "--revision", help="Exact 40-character Hub commit SHA."),
+    revision: str = typer.Option(..., "--revision", help="Exact 40-character Hub commit SHA."),  # noqa: B008
 ) -> None:
     """Verify a local Hub dataset against its immutable upstream commit."""
     try:
