@@ -158,7 +158,7 @@ def test_verify_detects_local_tampering(tmp_path, monkeypatch):
     monkeypatch.setenv("SUPABASE_BUCKET", "lethe-physical-ai")
     target = tmp_path / "dataset"
     result = download_supabase_dataset("lerobot/run-001", target)
-    (target / "lerobot/run-001/meta/info.json").write_bytes(b"tampered")
+    (target / "meta/info.json").write_bytes(b"tampered")
     with pytest.raises(LetheError, match="integrity mismatch"):
         verify_supabase_dataset(target, result["manifest"])
 
