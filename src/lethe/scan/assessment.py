@@ -6,9 +6,9 @@ inspection into an exhaustive privacy audit or a legal/compliance certification.
 
 import html
 
+from lethe.passport.models import DatasetPassport
 from lethe.scan.html import render_html
 from lethe.scan.models import ScanReport
-from lethe.passport.models import DatasetPassport
 
 
 def _e(value: object) -> str:
@@ -88,6 +88,7 @@ def render_assessment_html(
         (f"{sampled_frames:,}", "frames sampled"),
         (f"{coverage}", "frame coverage"),
         (str(face_count), "face detections"),
+        (str(face_frames), "sampled frames with faces"),
         (str(text_frames), "frames with OCR text"),
         (str(ocr_pattern_matches), "OCR sensitive-pattern matches"),
         (f"{tabular_rows:,}", "tabular rows examined"),
