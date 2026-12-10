@@ -178,3 +178,14 @@ def test_existing_destination_is_not_overwritten(tmp_path, monkeypatch):
         download_s3_dataset("s3://robot-data/robot-data", destination)
 
     assert (destination / "keep.txt").read_text(encoding="utf-8") == "keep"
+
+
+@pytest.mark.parametrize("unsafe_name", ["CON", "folder/NUL.txt", "trailing-dot.", "bad:name"])
+def test_windows_unsafe_object_paths_are_rejected(tmp_path, monkeypatch, unsafe_name):
+    client = FakeS3({
+        f"robot-data/{unsafe_name}": {"version_id": "v1", "data": b"unsafe"}
+    })
+    install_client(monkeypatch, client)
+
+    with pytest.raises(LetheError, match="Unsafe or non-portable"):
+        download_s3_dataset("s3://robot-data/robot-data", tmp_path / "dataset")
