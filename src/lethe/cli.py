@@ -1,6 +1,7 @@
 """Command-line interface for Lethe."""
 
 import json
+import getpass
 from pathlib import Path
 from typing import Literal
 
@@ -12,7 +13,8 @@ from lethe.crypto.signing import generate_keypair
 from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory, hash_file
 from lethe.passport import create_passport, verify_passport
-from lethe.passport.models import DatasetPassport\nfrom lethe.policy import PolicyError, evaluate_policy, load_policy
+from lethe.passport.models import DatasetPassport
+from lethe.policy import evaluate_policy, load_policy\nfrom lethe.policy import PolicyError, evaluate_policy, load_policy
 from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 
@@ -68,8 +70,9 @@ def inventory(
 @app.command()
 def keygen(
     output_dir: Path = typer.Option(Path("./lethe-keys"), "--output-dir", "-o"),  # noqa: B008
+    password_file: Path | None = typer.Option(None, "--password-file", help="Read passphrase from a protected file."),  # noqa: B008
 ) -> None:
-    """Generate a local Ed25519 key pair. Keep the private key secret."""
+    """Generate an Ed25519 key pair with an encrypted private key."""
     private_path = output_dir / "lethe-ed25519-private.pem"
     public_path = output_dir / "lethe-ed25519-public.pem"
     try:
@@ -92,6 +95,7 @@ def passport_create(
     output: Path = typer.Option(Path("lethe-passport.json"), "--output", "-o"),  # noqa: B008
     report: Path | None = typer.Option(None, "--report", help="Optional existing inspection report to hash."),  # noqa: B008
     claims: Path | None = typer.Option(None, "--claims", help="Optional JSON file with provenance and consent declarations."),  # noqa: B008
+    password_file: Path | None = typer.Option(None, "--password-file", help="Read private-key passphrase from a protected file."),  # noqa: B008
 ) -> None:
     """Create a signed passport for a dataset."""
     try:
@@ -133,6 +137,7 @@ def scan(
     ocr_max_frames: int = typer.Option(8, "--ocr-max-frames", help="Maximum frames per video to OCR."),
     fail_on_findings: bool = typer.Option(False, "--fail-on-findings", help="Exit 3 on findings."),
     tabular: bool = typer.Option(True, "--tabular/--no-tabular", help="Inspect LeRobot Parquet data (requires the parquet extra)."),
+    policy_file: Path | None = typer.Option(None, "--policy", help="Apply a YAML policy and embed the result in the report."),  # noqa: B008
 ) -> None:
     """Sample videos, run privacy scanners, and write a Scan Report (no media is stored)."""
     try:
@@ -173,7 +178,10 @@ def scan(
     typer.echo(json.dumps({
         "report": str(output),
         "summary": report.summary.model_dump(mode="json"),
+        "policy": report.policy_evaluation,
     }, indent=2, sort_keys=True))
+    if report.policy_evaluation is not None and not report.policy_evaluation["passed"]:
+        raise typer.Exit(code=4)
     if fail_on_findings and report.summary.overall == "findings_detected":
         raise typer.Exit(code=3)
 
