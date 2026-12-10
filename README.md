@@ -4,9 +4,10 @@
   <img src="docs/Logo Lethe.png" alt="Lethe — Cryptographic passport for robotic datasets" width="720">
 </p>
 
-<p align="center">
-**Verify the data before training the robot.**
-</p>
+
+
+## **Verify the data before training the robot.**
+
 
 Lethe is an open-source, local-first tool that inspects Physical AI datasets for privacy risks
 and attaches **signed, verifiable evidence** about what was inspected: file integrity, a sampled
