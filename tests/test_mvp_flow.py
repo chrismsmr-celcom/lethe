@@ -50,7 +50,7 @@ def test_passport_embeds_signed_scan_summary(tmp_path: Path) -> None:
 
 def test_editing_the_summary_inside_the_passport_breaks_the_signature(tmp_path: Path) -> None:
     dataset, out, report_path, private, public = _setup(tmp_path)
-    passport = create_passport(dataset, private, report_path=report_path)
+    passport = create_passport(dataset, private, report_path=report_path, private_key_password=KEY_PASSWORD)
     path = out / "passport.json"
     path.write_text(passport.model_dump_json(indent=2), encoding="utf-8")
     raw = json.loads(path.read_text(encoding="utf-8"))
@@ -61,7 +61,7 @@ def test_editing_the_summary_inside_the_passport_breaks_the_signature(tmp_path: 
 
 def test_tampered_report_is_detected(tmp_path: Path) -> None:
     dataset, out, report_path, private, public = _setup(tmp_path)
-    passport = create_passport(dataset, private, report_path=report_path)
+    passport = create_passport(dataset, private, report_path=report_path, private_key_password=KEY_PASSWORD)
     path = out / "passport.json"
     path.write_text(passport.model_dump_json(indent=2), encoding="utf-8")
     report_path.write_text(report_path.read_text(encoding="utf-8") + " ", encoding="utf-8")
@@ -73,7 +73,7 @@ def test_stale_report_cannot_be_attached(tmp_path: Path) -> None:
     dataset, _out, report_path, private, _public = _setup(tmp_path)
     (dataset / "extra.txt").write_text("new file", encoding="utf-8")
     with pytest.raises(PassportError, match="re-run"):
-        create_passport(dataset, private, report_path=report_path)
+        create_passport(dataset, private, report_path=report_path, private_key_password=KEY_PASSWORD)
 
 
 def test_cli_end_to_end_and_tamper_exit_code(tmp_path: Path) -> None:
