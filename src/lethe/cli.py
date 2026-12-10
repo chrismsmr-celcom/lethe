@@ -127,7 +127,7 @@ def passport_timestamp(
     passport_file: Path,
     tsa_url: str = typer.Option(..., "--tsa-url", help="HTTPS RFC 3161 Time-Stamp Authority endpoint."),
     output: Path = typer.Option(Path("lethe-passport.tsr.json"), "--output", "-o"),  # noqa: B008
-    ca_bundle: Path | None = typer.Option(None, "--ca-bundle", help="PEM bundle of trusted TSA root certificates; defaults to certifi roots."),  # noqa: B008  # noqa: B008
+    ca_bundle: Path | None = typer.Option(None, "--ca-bundle", help="PEM bundle of trusted TSA root certificates; defaults to certifi roots."),  # noqa: B008
     timeout: float = typer.Option(30.0, "--timeout", min=1.0, max=120.0),
 ) -> None:
     """Obtain an RFC 3161 trusted timestamp over the exact passport file bytes."""
