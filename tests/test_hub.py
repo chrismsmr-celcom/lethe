@@ -14,14 +14,14 @@ def git_blob_sha1(data: bytes) -> str:
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 
-def install_fake_hub(monkeypatch, files: dict[str, bytes], commit: str = "a" * 40):
+def install_fake_hub(monkeypatch, files: dict[str, bytes], commit: str = "a" * 40, lfs_files=None):\n    lfs_files = set(files) if lfs_files is None else set(lfs_files)
     siblings = []
     for name, data in files.items():
         siblings.append(SimpleNamespace(
             rfilename=name,
             size=len(data),
             blob_id=git_blob_sha1(data),
-            lfs={"sha256": hashlib.sha256(data).hexdigest()},
+            lfs={"sha256": hashlib.sha256(data).hexdigest()} if name in lfs_files else None,
         ))
 
     class FakeApi:
@@ -88,7 +88,7 @@ def test_verify_detects_modified_download(tmp_path, monkeypatch):
     (destination / "meta").mkdir()
     (destination / "meta" / "info.json").write_bytes(b"tampered")
 
-    with pytest.raises(LetheError, match="Git blob hash mismatch"):
+    with pytest.raises(LetheError, match="Git LFS SHA-256 mismatch"):
         verify_hub_dataset("org/robot-data", destination, revision=commit)
 
 
@@ -107,3 +107,17 @@ def test_hub_metadata_path_traversal_is_rejected(tmp_path, monkeypatch):
 
     with pytest.raises(LetheError, match="Unsafe path"):
         download_hub_dataset("org/robot-data", tmp_path / "dataset")
+
+
+def test_regular_git_file_uses_git_blob_oid(tmp_path, monkeypatch):
+    files = {"meta/info.json": b"metadata"}
+    commit = install_fake_hub(monkeypatch, files, lfs_files=set())
+    destination = tmp_path / "dataset"
+    destination.mkdir()
+    (destination / "meta").mkdir()
+    (destination / "meta" / "info.json").write_bytes(b"metadata")
+
+    result = verify_hub_dataset("org/robot-data", destination, revision=commit)
+
+    assert result["status"] == "INTEGRITY_VERIFIED"
+    assert result["file_count"] == 1
