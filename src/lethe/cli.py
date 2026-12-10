@@ -26,9 +26,11 @@ app = typer.Typer(
 passport_app = typer.Typer(help="Create and manage signed Dataset Passports.")
 model_app = typer.Typer(help="Download and manage optional, checksum-verified detection models.")
 hub_app = typer.Typer(help="Download and verify datasets from Hugging Face Hub.")
+s3_app = typer.Typer(help="Download and verify version-pinned S3 datasets.")
 app.add_typer(passport_app, name="passport")
 app.add_typer(model_app, name="model")
 app.add_typer(hub_app, name="hub")
+app.add_typer(s3_app, name="s3")
 
 
 @app.command()
@@ -322,6 +324,55 @@ def hub_verify(
         from lethe.hub import verify_hub_dataset
 
         result = verify_hub_dataset(repo_id, dataset, revision=revision)
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+
+
+
+@s3_app.command("download")
+def s3_download(
+    source_uri: str,
+    output: Path = typer.Option(..., "--output", "-o", help="New or empty destination directory."),  # noqa: B008
+    region: str | None = typer.Option(None, "--region", help="AWS region; otherwise use the SDK credential/configuration chain."),
+    profile: str | None = typer.Option(None, "--profile", help="AWS shared-config profile name."),
+    endpoint_url: str | None = typer.Option(None, "--endpoint-url", help="Optional S3-compatible endpoint URL."),
+) -> None:
+    """Download current S3 object versions and record their immutable VersionIds."""
+    try:
+        from lethe.s3 import download_s3_dataset
+
+        result = download_s3_dataset(
+            source_uri, output, region=region, profile=profile, endpoint_url=endpoint_url
+        )
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+
+
+@s3_app.command("verify")
+def s3_verify(
+    source_uri: str,
+    dataset: Path,
+    manifest: Path = typer.Option(..., "--manifest", "-m", help="Detached .lethe-s3.json source manifest."),  # noqa: B008
+    region: str | None = typer.Option(None, "--region", help="AWS region; otherwise use manifest/SDK configuration."),
+    profile: str | None = typer.Option(None, "--profile", help="AWS shared-config profile name."),
+    endpoint_url: str | None = typer.Option(None, "--endpoint-url", help="Optional S3-compatible endpoint URL."),
+) -> None:
+    """Compare local files with exact S3 object versions recorded in a manifest."""
+    try:
+        from lethe.s3 import verify_s3_dataset
+
+        result = verify_s3_dataset(
+            source_uri,
+            dataset,
+            manifest,
+            region=region,
+            profile=profile,
+            endpoint_url=endpoint_url,
+        )
     except (LetheError, OSError, ValueError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=2) from exc

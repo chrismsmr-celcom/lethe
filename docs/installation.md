@@ -78,6 +78,7 @@ python -m pip install --upgrade pip
 | `python -m pip install -e ".[parquet]"` | LeRobot Parquet inspection through PyArrow. |
 | `python -m pip install -e ".[timestamp]"` | RFC 3161 timestamp creation and verification (requests, certifi and rfc3161-client). |
 | `python -m pip install -e ".[hub]"` | Native Hugging Face Hub dataset download with pinned revisions and file-integrity checks. |
+| `python -m pip install -e ".[s3]"` | Version-pinned S3 dataset download and remote/local integrity verification (boto3). |
 | `python -m pip install -e ".[media,ocr,parquet]"` | Recommended full local inspection setup. |
 | `python -m pip install -e ".[dev,demo,parquet]"` | Contributor setup with tests, linting, demo and Parquet support. |
 
@@ -183,7 +184,18 @@ lethe hub download lerobot/aloha_sim_insertion_human --revision main --output ./
 
 The command prints the resolved immutable commit SHA. Keep it and use it with `lethe hub verify` for later verification.
 
-## 9. Create and verify a signed Dataset Passport
+## 9. Download from S3 (optional)
+
+Install the S3 extra and follow [S3 dataset snapshots](s3-datasets.md). The bucket must have versioning enabled and the AWS identity must be able to list versions and read objects.
+
+~~~bash
+python -m pip install -e ".[s3]"
+lethe s3 download s3://my-robot-datasets/lerobot/run-001/ --region us-east-1 --output ./datasets/run-001
+~~~
+
+Keep the detached `.lethe-s3.json` manifest beside the dataset. Later verification re-reads the exact recorded object versions and compares remote and local content.
+
+## 10. Create and verify a signed Dataset Passport
 
 Generate the key pair once:
 
@@ -220,7 +232,7 @@ INTACT means the supplied public key validates the signature and the current dat
 
 **Important:** Keep reports, passports, keys and temporary files outside the dataset directory. If dataset files change after scanning, re-run the scan before creating the passport.
 
-## 10. Platform-specific notes
+## 11. Platform-specific notes
 
 ### Windows
 
