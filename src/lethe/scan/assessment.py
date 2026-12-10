@@ -51,6 +51,19 @@ def render_assessment_html(
         if ocr_scanner is not None and ocr_scanner.status == "completed"
         else "Not available"
     )
+    pattern_totals: dict[str, int] = {}
+    if ocr_scanner is not None and ocr_scanner.status == "completed":
+        for video in videos:
+            for category, count in video.text_pattern_counts.items():
+                pattern_totals[category] = pattern_totals.get(category, 0) + count
+    pattern_breakdown = (
+        ", ".join(f"{category}: {count}" for category, count in sorted(pattern_totals.items()))
+        if pattern_totals else (
+            "No sensitive text patterns detected in the OCR sample."
+            if ocr_scanner is not None and ocr_scanner.status == "completed"
+            else "Not available"
+        )
+    )
     tabular_findings = sum(len(item.findings) for item in report.tabular_files)
     tabular_rows = sum(item.rows_examined for item in report.tabular_files)
     quality_limited = report.summary.videos_quality_limited
@@ -88,6 +101,7 @@ def render_assessment_html(
         f"{quality_limited} video(s) were marked quality-limited; negative detections in those videos are less reliable.",
         f"Face detector status: {face_scanner.status if face_scanner else 'not configured'}.",
         f"OCR status: {ocr_scanner.status if ocr_scanner else 'not configured'}.",
+        f"OCR pattern breakdown: {pattern_breakdown}",
         "OCR pattern matches are text-pattern signals, not confirmed identities or confirmed licence plates.",
         "No detections in the inspected sample do not establish that the full dataset is free of personal information.",
     ]
