@@ -128,12 +128,15 @@ def _verify_local_files(root: Path, expected: dict[str, dict[str, Any]]) -> list
         size = path.stat().st_size
         if size != metadata["size_bytes"]:
             raise HubDatasetError(f"Downloaded size mismatch for {name!r}.")
-        git_sha1 = _git_blob_sha1(path)
-        if git_sha1 != metadata["blob_id"]:
-            raise HubDatasetError(f"Downloaded Git blob hash mismatch for {name!r}.")
         sha256 = _sha256(path)
-        if metadata["lfs_sha256"] and sha256 != metadata["lfs_sha256"]:
-            raise HubDatasetError(f"Downloaded Git LFS SHA-256 mismatch for {name!r}.")
+        if metadata["lfs_sha256"]:
+            if sha256 != metadata["lfs_sha256"]:
+                raise HubDatasetError(f"Downloaded Git LFS SHA-256 mismatch for {name!r}.")
+            git_sha1 = None
+        else:
+            git_sha1 = _git_blob_sha1(path)
+            if git_sha1 != metadata["blob_id"]:
+                raise HubDatasetError(f"Downloaded Git blob hash mismatch for {name!r}.")
         records.append({
             "path": name,
             "size_bytes": size,
@@ -194,7 +197,7 @@ def download_hub_dataset(
         "requested_revision": revision,
         "resolved_commit": commit_sha,
         "integrity": "verified",
-        "verification": "Git blob SHA-1 for every file; SHA-256 for every file and LFS SHA-256 where supplied",
+        "verification": "Git blob SHA-1 for Git files; LFS SHA-256 for LFS objects; local SHA-256 for every file",
         "file_count": len(records),
         "files": records,
     }
