@@ -60,7 +60,15 @@ def load_private_key(path: Path, password: bytes | None = None) -> Ed25519Privat
     try:
         key = serialization.load_pem_private_key(path.read_bytes(), password=password)
     except TypeError as exc:
-        raise PassportError("Private key is encrypted; provide its password") from exc
+        # Preserve compatibility with legacy unencrypted PEM keys. New key generation
+        # always encrypts private keys; callers should migrate old keys deliberately.
+        if password is not None:
+            try:
+                key = serialization.load_pem_private_key(path.read_bytes(), password=None)
+            except (OSError, ValueError, TypeError):
+                raise PassportError("Private key is encrypted; check the supplied password") from exc
+        else:
+            raise PassportError("Private key is encrypted; provide its password") from exc
     except (OSError, ValueError) as exc:
         raise PassportError("Cannot load private key: check the password and PEM file") from exc
     if not isinstance(key, Ed25519PrivateKey):
