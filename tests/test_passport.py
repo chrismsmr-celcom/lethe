@@ -1,10 +1,13 @@
 import json
+
+import pytest
 from pathlib import Path
 
 from typer.testing import CliRunner
 
 from lethe.cli import app
-from lethe.crypto.signing import generate_keypair
+from lethe.crypto.signing import generate_keypair, load_private_key
+from lethe.core.errors import PassportError
 from lethe.passport import create_passport, verify_passport
 
 
@@ -68,6 +71,17 @@ def test_signature_tampering_is_rejected(tmp_path: Path) -> None:
     passport_path.write_text(json.dumps(passport), encoding="utf-8")
 
     assert verify_passport(passport_path, dataset, public_key)["status"] == "SIGNATURE_INVALID"
+
+
+
+def test_private_key_is_encrypted_and_rejects_wrong_password(tmp_path: Path) -> None:
+    private_key = tmp_path / "private.pem"
+    public_key = tmp_path / "public.pem"
+    generate_keypair(private_key, public_key, b"test-passphrase-123")
+    assert b"ENCRYPTED" in private_key.read_bytes()
+    with pytest.raises(PassportError):
+        load_private_key(private_key, password=b"incorrect-password")
+    assert load_private_key(private_key, password=b"test-passphrase-123") is not None
 
 
 def test_keygen_cli_refuses_overwrite(tmp_path: Path) -> None:
