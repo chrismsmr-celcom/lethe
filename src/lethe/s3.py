@@ -98,7 +98,12 @@ def _list_latest_versions(client: Any, bucket: str, prefix: str) -> list[dict[st
     except Exception as exc:
         raise S3DatasetError(f"Could not list versioned S3 objects: {exc}") from exc
 
-    objects = [\n        item\n        for item in latest.values()\n        if not item["is_delete_marker"]\n        and not (item["key"].endswith("/") and item.get("size_bytes") == 0)\n    ]
+    objects = [
+        item
+        for item in latest.values()
+        if not item["is_delete_marker"]
+        and not (item["key"].endswith("/") and item.get("size_bytes") == 0)
+    ]
     if not objects:
         raise S3DatasetError(
             "No current objects found under this prefix. The bucket must have versioning enabled."
