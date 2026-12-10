@@ -49,7 +49,7 @@ jobs:
               raise RuntimeError(f"Hub did not return an immutable commit SHA: {revision!r}")
 
           # One video + its Parquet shard, with the complete metadata tree.
-          # This is a deliberately partial snapshot, not the full 10-hour dataset.
+          # This is a deliberately partial snapshot, not the full upstream dataset.
           snapshot_download(
               repo_id=repo_id,
               repo_type="dataset",
