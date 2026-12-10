@@ -24,8 +24,8 @@ def test_passport_round_trip_and_tamper_detection(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path / "dataset")
     private_key = tmp_path / "private.pem"
     public_key = tmp_path / "public.pem"
-    generate_keypair(private_key, public_key)
-    passport = create_passport(dataset, private_key)
+    generate_keypair(private_key, public_key, b'test-passphrase-123')
+    passport = create_passport(dataset, private_key, private_key_password=b'test-passphrase-123')
     serialized = passport.model_dump_json()
     assert "file-000.parquet" not in serialized
     assert '"path_id"' in serialized
@@ -48,9 +48,9 @@ def test_wrong_trusted_key_is_rejected(tmp_path: Path) -> None:
     public_key = tmp_path / "public.pem"
     wrong_private = tmp_path / "wrong-private.pem"
     wrong_public = tmp_path / "wrong-public.pem"
-    generate_keypair(private_key, public_key)
-    generate_keypair(wrong_private, wrong_public)
-    passport = create_passport(dataset, private_key)
+    generate_keypair(private_key, public_key, b'test-passphrase-123')
+    generate_keypair(wrong_private, wrong_public, b'test-passphrase-123')
+    passport = create_passport(dataset, private_key, private_key_password=b'test-passphrase-123')
     passport_path = tmp_path / "passport.json"
     passport_path.write_text(passport.model_dump_json(), encoding="utf-8")
 
@@ -61,8 +61,8 @@ def test_signature_tampering_is_rejected(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path / "dataset")
     private_key = tmp_path / "private.pem"
     public_key = tmp_path / "public.pem"
-    generate_keypair(private_key, public_key)
-    passport = create_passport(dataset, private_key).model_dump(mode="json")
+    generate_keypair(private_key, public_key, b'test-passphrase-123')
+    passport = create_passport(dataset, private_key, private_key_password=b'test-passphrase-123').model_dump(mode="json")
     passport["payload"]["dataset"]["robot_type"] = "forged"
     passport_path = tmp_path / "passport.json"
     passport_path.write_text(json.dumps(passport), encoding="utf-8")
@@ -73,8 +73,8 @@ def test_signature_tampering_is_rejected(tmp_path: Path) -> None:
 def test_keygen_cli_refuses_overwrite(tmp_path: Path) -> None:
     runner = CliRunner()
     output = tmp_path / "keys"
-    first = runner.invoke(app, ["keygen", "--output-dir", str(output)])
-    second = runner.invoke(app, ["keygen", "--output-dir", str(output)])
+    first = runner.invoke(app, ["keygen", "--output-dir", str(output)], input="test-passphrase-123\ntest-passphrase-123\n")
+    second = runner.invoke(app, ["keygen", "--output-dir", str(output)], input="test-passphrase-123\ntest-passphrase-123\n")
     assert first.exit_code == 0
     assert second.exit_code == 2
 
@@ -83,8 +83,8 @@ def test_verify_cli_returns_nonzero_for_tampering(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path / "dataset")
     private_key = tmp_path / "private.pem"
     public_key = tmp_path / "public.pem"
-    generate_keypair(private_key, public_key)
-    passport = create_passport(dataset, private_key)
+    generate_keypair(private_key, public_key, b'test-passphrase-123')
+    passport = create_passport(dataset, private_key, private_key_password=b'test-passphrase-123')
     passport_path = tmp_path / "passport.json"
     passport_path.write_text(passport.model_dump_json(), encoding="utf-8")
     (dataset / "extra.txt").write_text("new file")
@@ -98,8 +98,8 @@ def test_missing_file_is_reported_without_disclosing_path(tmp_path: Path) -> Non
     dataset = make_dataset(tmp_path / "dataset")
     private_key = tmp_path / "private.pem"
     public_key = tmp_path / "public.pem"
-    generate_keypair(private_key, public_key)
-    passport = create_passport(dataset, private_key)
+    generate_keypair(private_key, public_key, b'test-passphrase-123')
+    passport = create_passport(dataset, private_key, private_key_password=b'test-passphrase-123')
     passport_path = tmp_path / "passport.json"
     passport_path.write_text(passport.model_dump_json(), encoding="utf-8")
     (dataset / "data" / "chunk-000" / "file-000.parquet").unlink()
