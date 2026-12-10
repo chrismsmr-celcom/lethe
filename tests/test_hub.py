@@ -14,7 +14,8 @@ def git_blob_sha1(data: bytes) -> str:
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 
-def install_fake_hub(monkeypatch, files: dict[str, bytes], commit: str = "a" * 40, lfs_files=None):\n    lfs_files = set(files) if lfs_files is None else set(lfs_files)
+def install_fake_hub(monkeypatch, files: dict[str, bytes], commit: str = "a" * 40, lfs_files=None):
+    lfs_files = set(files) if lfs_files is None else set(lfs_files)
     siblings = []
     for name, data in files.items():
         siblings.append(SimpleNamespace(
