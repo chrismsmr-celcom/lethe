@@ -76,6 +76,7 @@ python -m pip install --upgrade pip
 | `python -m pip install -e ".[media]"` | Video decoding and image processing. |
 | `python -m pip install -e ".[ocr]"` | Offline OCR for text visible in sampled frames. |
 | `python -m pip install -e ".[parquet]"` | LeRobot Parquet inspection through PyArrow. |
+| `python -m pip install -e ".[timestamp]"` | RFC 3161 timestamp creation and verification (requests, certifi and rfc3161-client). |
 | `python -m pip install -e ".[media,ocr,parquet]"` | Recommended full local inspection setup. |
 | `python -m pip install -e ".[dev,demo,parquet]"` | Contributor setup with tests, linting, demo and Parquet support. |
 
@@ -96,6 +97,8 @@ lethe scan --help
 lethe keygen --help
 lethe passport create --help
 lethe verify --help
+lethe passport timestamp --help
+lethe passport verify-timestamp --help
 ~~~
 
 If lethe is not found, activate .venv or invoke the executable directly:
