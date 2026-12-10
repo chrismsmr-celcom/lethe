@@ -10,9 +10,10 @@ from lethe import __version__
 from lethe.core.errors import LetheError, PassportError
 from lethe.crypto.signing import generate_keypair
 from lethe.dataset import detect_dataset
-from lethe.inventory import build_inventory
+from lethe.inventory import build_inventory, hash_file
 from lethe.passport import create_passport, verify_passport
-from lethe.scan import SamplingPolicy, ScanReport, render_markdown, run_scan
+from lethe.passport.models import DatasetPassport
+from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 
 app = typer.Typer(
@@ -126,13 +127,17 @@ def scan(
     face_model_path: Path | None = typer.Option(  # noqa: B008
         None, "--face-model-path", help="Path to the pinned YuNet ONNX model."
     ),
+    html_output: Path | None = typer.Option(None, "--html", help="Also write a self-contained HTML report."),  # noqa: B008
+    robust: bool = typer.Option(True, "--robust/--no-robust", help="Retry face detection on enhanced/rotated frames (low light, blur, small faces, sideways cameras)."),
+    ocr: Literal["auto", "on", "off"] = typer.Option("auto", "--ocr", help="OCR for on-screen/in-scene text: auto runs it when the [ocr] extra is installed."),
+    ocr_max_frames: int = typer.Option(8, "--ocr-max-frames", help="Maximum frames per video to OCR."),
     fail_on_findings: bool = typer.Option(False, "--fail-on-findings", help="Exit 3 on findings."),
     tabular: bool = typer.Option(True, "--tabular/--no-tabular", help="Inspect LeRobot Parquet data (requires the parquet extra)."),
 ) -> None:
     """Sample videos, run privacy scanners, and write a Scan Report (no media is stored)."""
     try:
         resolved = dataset.expanduser().resolve(strict=True)
-        for target in (output, markdown):
+        for target in (output, markdown, html_output):
             if target is None:
                 continue
             path = target.expanduser().resolve()
@@ -149,13 +154,19 @@ def scan(
 
         report = run_scan(
             dataset, policy=policy, faces=faces, metadata=metadata, face_model=face_model,
-            face_model_path=face_model_path, progress=progress, tabular=tabular
+            face_model_path=face_model_path, progress=progress, tabular=tabular,
+            robust=robust, text=ocr, ocr_max_frames=ocr_max_frames,
         )
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
         if markdown is not None:
             markdown.parent.mkdir(parents=True, exist_ok=True)
             markdown.write_text(render_markdown(report), encoding="utf-8")
+        if html_output is not None:
+            html_output.parent.mkdir(parents=True, exist_ok=True)
+            html_output.write_text(
+                render_html(report, report_sha256=hash_file(output)), encoding="utf-8"
+            )
     except (LetheError, OSError, ValueError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=2) from exc
@@ -168,12 +179,31 @@ def scan(
 
 
 @app.command()
-def report(report_file: Path) -> None:
-    """Render a Scan Report as Markdown."""
+def report(
+    report_file: Path,
+    html_output: Path | None = typer.Option(None, "--html", help="Write a self-contained HTML report instead of printing Markdown."),  # noqa: B008
+    passport_file: Path | None = typer.Option(None, "--passport", help="Embed this passport for in-browser signature verification (with --html)."),  # noqa: B008
+) -> None:
+    """Render a Scan Report as Markdown, or as a self-contained HTML page with --html."""
     try:
         parsed = ScanReport.model_validate_json(report_file.read_text(encoding="utf-8"))
+        passport = None
+        if passport_file is not None:
+            if html_output is None:
+                raise ValueError("--passport requires --html")
+            passport = DatasetPassport.model_validate_json(
+                passport_file.read_text(encoding="utf-8")
+            )
+        if html_output is not None:
+            html_output.parent.mkdir(parents=True, exist_ok=True)
+            html_output.write_text(
+                render_html(parsed, passport=passport, report_sha256=hash_file(report_file)),
+                encoding="utf-8",
+            )
+            typer.echo(f"Wrote {html_output}")
+            return
     except (OSError, ValueError) as exc:
-        typer.echo(f"Error: invalid report: {exc}", err=True)
+        typer.echo(f"Error: invalid input: {exc}", err=True)
         raise typer.Exit(code=2) from exc
     typer.echo(render_markdown(parsed))
 

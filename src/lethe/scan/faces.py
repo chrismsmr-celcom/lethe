@@ -190,3 +190,67 @@ def create_face_detector(
             "YuNet model is not installed. Run 'lethe model download yunet' first."
         )
     return YuNetFaceDetector(path)
+
+
+class RobustFaceDetector:
+    """Retries a base detector on enhanced or re-oriented copies of a frame.
+
+    Variants only run when the original frame yields no detection, so cost is paid on
+    negative frames. Counts come from the first variant that detects faces and are therefore
+    lower bounds. Variants target: low light (CLAHE + gamma), blur (unsharp mask), small
+    faces (2x upscale) and cameras mounted sideways (90 degree rotations).
+    """
+
+    VARIANTS = ("clahe_gamma", "sharpen", "upscale2x", "rot90", "rot270")
+
+    def __init__(self, base: FaceDetector) -> None:
+        cv2 = import_cv2()
+        self._cv2 = cv2
+        self._base = base
+        self.name = f"{base.name}+robust"
+        self.version = base.version
+        self.parameters: dict[str, str | int | float] = {
+            **base.parameters,
+            "robust_variants": ",".join(self.VARIANTS),
+        }
+
+    def _variant(self, name: str, frame: Any) -> Any | None:
+        cv2 = self._cv2
+        if name == "clahe_gamma":
+            import numpy as np
+
+            lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
+            lightness, a, b = cv2.split(lab)
+            lightness = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8)).apply(lightness)
+            if float(lightness.mean()) < 90.0:
+                table = bytes(
+                    min(255, round(255 * (i / 255) ** 0.6)) for i in range(256)
+                )
+                lightness = cv2.LUT(lightness, np.frombuffer(table, "uint8"))
+            return cv2.cvtColor(cv2.merge((lightness, a, b)), cv2.COLOR_LAB2BGR)
+        if name == "sharpen":
+            blurred = cv2.GaussianBlur(frame, (0, 0), 3)
+            return cv2.addWeighted(frame, 1.8, blurred, -0.8, 0)
+        if name == "upscale2x":
+            height, width = frame.shape[:2]
+            if max(height, width) > 800:
+                return None
+            return cv2.resize(frame, (width * 2, height * 2), interpolation=cv2.INTER_CUBIC)
+        if name == "rot90":
+            return cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
+        if name == "rot270":
+            return cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
+        return None
+
+    def count_faces(self, frame: Any) -> int:
+        count = self._base.count_faces(frame)
+        if count:
+            return count
+        for name in self.VARIANTS:
+            variant = self._variant(name, frame)
+            if variant is None:
+                continue
+            count = self._base.count_faces(variant)
+            if count:
+                return count
+        return 0

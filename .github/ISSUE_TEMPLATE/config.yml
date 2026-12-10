@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read the documentation
+    url: https://github.com/christopherdikesa/lethe#documentation
+    about: Start with the README and linked technical documentation.

@@ -1,4 +1,4 @@
-# Scan Report v0.3.0
+# Scan Report v0.4.0
 
 Produced by Lethe scan. The report records what was inspected and what was found.
 
@@ -79,3 +79,36 @@ YuNet is a lightweight ONNX face detector. OpenCV Zoo reports WIDER Face AP valu
 benchmark scores are not a Lethe-specific accuracy guarantee. YuNet is trained for faces
 roughly 10–300 pixels in size and can still miss small, profile, occluded, masked or blurred
 faces. The FaceDetector protocol remains the extension point for future models.
+
+## Frame quality (v0.4.0)
+
+Each sampled frame is checked for low light (mean gray < 50), low contrast (std < 22), blur
+(Laplacian variance < 50 at <=640px) and glare (>=4% of pixels at >=250). A video with at least
+half of its samples degraded is `quality_limited`: its negative results are not reliable, the
+summary is never `no_detections_in_sample`, and `complete` is false. Known false positives:
+bright white screens or documents count as glare. Thresholds are recorded in the report.
+
+## Robust face detection
+
+By default (`--robust`) a frame with no detection is retried on a contrast-enhanced
+(CLAHE + gamma) copy, a sharpened copy, a 2x upscale (small images) and 90-degree rotations.
+Counts come from the first variant that detects and are lower bounds. Recall gains on very
+small faces, heavy occlusion and reflections are not guaranteed; measure with
+`benchmarks/eval_faces.py`.
+
+## Text (OCR)
+
+With the `[ocr]` extra, up to `--ocr-max-frames` (default 8) sampled frames per video are read
+by RapidOCR. Weak readings are retried on a mirrored copy (text seen in reflections), an
+enhanced copy and an upscale; the most confident reading wins. Recognised text is analysed in
+memory and discarded: the report stores only `frames_with_text`, `max_text_regions_in_frame` and
+`text_pattern_counts` (email, url, phone, payment_card, national_id_like, ip_address,
+plate_like). Detected text makes the overall result `findings_detected` for review. OCR is an
+optional scanner: when it is off or unavailable the report says so (`ocr-text` not_run /
+unavailable) and the limitations list states it.
+
+## HTML report
+
+`lethe scan --html` / `lethe report --html` write one offline page (CSP `default-src 'none'`).
+With `--passport` it embeds the passport for in-browser Ed25519 verification against a
+reader-supplied public key (WebCrypto; unsupported browsers are told to use `lethe verify`).

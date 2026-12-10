@@ -1,0 +1,119 @@
+{
+  "schema_version": "0.2.0",
+  "report_id": "edf7e6cc-d6a5-4352-88cc-8415bf4dcaaf",
+  "created_at": "2026-12-09T14:27:15.964670Z",
+  "lethe_version": "0.3.0",
+  "dataset": {
+    "format": "lerobot",
+    "format_version": "v3.0"
+  },
+  "inventory_sha256": "80c13a8da5a33aa385d5ead57e406d16ae6f55604d01cb45be2e02646daabf0b",
+  "path_salt": "4d8b0bbecfa347f298b8a706047b700f",
+  "dataset_stable": true,
+  "file_count": 25,
+  "sampling": {
+    "strategy": "uniform",
+    "interval_seconds": 2.0,
+    "min_frames_per_video": 3,
+    "max_frames_per_video": 30
+  },
+  "scanners": [
+    {
+      "name": "face-detection",
+      "version": "opencv-zoo-yunet-2023mar@sha256:8f2383e4dd3c",
+      "status": "completed",
+      "detail": null,
+      "parameters": {
+        "score_threshold": 0.7,
+        "nms_threshold": 0.3,
+        "top_k": 5000,
+        "model_sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+      }
+    },
+    {
+      "name": "container-metadata",
+      "version": "pyav-18.1.1",
+      "status": "completed",
+      "detail": null,
+      "parameters": {}
+    }
+  ],
+  "videos": [
+    {
+      "path_id": "a18bcffa1ef49fb7b181c9e57abeda50f5e0747feb22d559bcf6535c27807418",
+      "readable": true,
+      "sampling_complete": true,
+      "planned_sample_count": 30,
+      "width": 640,
+      "height": 480,
+      "fps": 50.0,
+      "frame_count": 25000,
+      "duration_seconds": 500.0,
+      "sampled_frame_indices": [
+        400,
+        1200,
+        2000,
+        2900,
+        3700,
+        4500,
+        5400,
+        6200,
+        7000,
+        7900,
+        8700,
+        9500,
+        10400,
+        11200,
+        12000,
+        12900,
+        13700,
+        14500,
+        15400,
+        16200,
+        17000,
+        17900,
+        18700,
+        19500,
+        20400,
+        21200,
+        22000,
+        22900,
+        23700,
+        24500
+      ],
+      "has_audio": false,
+      "metadata_keys": [
+        "compatible_brands",
+        "encoder",
+        "handler_name",
+        "language",
+        "major_brand",
+        "minor_version"
+      ],
+      "sensitive_metadata_keys": [],
+      "face_outcome": "no_detection_in_sample",
+      "frames_with_faces": 0,
+      "total_face_detections": 0,
+      "max_faces_in_frame": 0
+    }
+  ],
+  "summary": {
+    "overall": "no_detections_in_sample",
+    "complete": true,
+    "videos_total": 1,
+    "videos_readable": 1,
+    "videos_with_face_detections": 0,
+    "videos_with_audio": 0,
+    "videos_with_sensitive_metadata": 0,
+    "sampled_frame_coverage": 0.0012
+  },
+  "limitations": [
+    "Face detection runs on sampled frames only; no detection in the sample does not prove that a video contains no faces.",
+    "Face detection can miss small, profile, occluded, masked or motion-blurred faces; recall depends on the selected model and sampling policy.",
+    "Audio is detected as a stream only; speech content is not analysed.",
+    "Metadata inspection lists tag key names only; tag values are not stored in this report.",
+    "File identifiers are salted hashes of relative paths; they are not reversible by this report.",
+    "No OCR, license-plate, screen-text or object-level privacy scanning is performed.",
+    "This report is evidence of what was inspected, not a privacy or legal certification."
+  ]
+}

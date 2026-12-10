@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 from lethe.demo import create_demo_dataset
+from lethe.inventory.digest import path_identifier
 from lethe.scan import SamplingPolicy, render_markdown, run_scan
 from lethe.scan.metadata import is_sensitive_key
 from lethe.scan.models import ScanReport
@@ -17,8 +18,10 @@ from lethe.scan.models import ScanReport
 
 def write_video(path: Path, frames: int = 30, size: tuple[int, int] = (160, 120)) -> None:
     writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 10, size)
-    for i in range(frames):
-        writer.write(np.full((size[1], size[0], 3), (i * 5) % 255, dtype=np.uint8))
+    rng = np.random.default_rng(0)
+    for _ in range(frames):
+        # Textured, mid-brightness frames: flat frames would (correctly) be quality-limited.
+        writer.write(rng.integers(40, 215, (size[1], size[0], 3), dtype=np.uint8))
     writer.release()
 
 
@@ -56,7 +59,10 @@ def test_detections_are_reported_with_counts_only(tmp_path: Path) -> None:
         "path_id", "readable", "sampling_complete", "planned_sample_count", "width", "height",
         "fps", "frame_count", "duration_seconds", "sampled_frame_indices", "has_audio",
         "metadata_keys", "sensitive_metadata_keys", "face_outcome", "frames_with_faces",
-        "total_face_detections", "max_faces_in_frame",
+        "total_face_detections", "max_faces_in_frame", "frames_low_light", "frames_low_contrast",
+        "frames_blurry", "frames_glare", "quality_limited", "text_outcome",
+        "text_frames_examined", "frames_with_text", "max_text_regions_in_frame",
+        "text_pattern_counts",
     }
     assert "a.mp4" not in report.model_dump_json()
     assert video.sampling_complete is True
@@ -102,14 +108,35 @@ def test_demo_dataset_finds_real_face_and_location_tag(tmp_path: Path) -> None:
     pytest.importorskip("skimage")
     dataset = create_demo_dataset(tmp_path / "demo")
     report = run_scan(dataset)
-    assert len(report.videos) == 3
-    assert report.videos[2].face_outcome == "detections"
-    assert report.videos[1].face_outcome == "no_detection_in_sample"
-    assert report.videos[0].sensitive_metadata_keys
+    by_name = {
+        name: next(v for v in report.videos if v.path_id == path_identifier(name, report.path_salt))
+        for name in (
+            "clip_with_face.mp4", "clip_plain.mp4", "clip_geotagged.mp4",
+            "clip_dark_face.mp4", "clip_screen_text.mp4",
+        )
+    }
+    assert len(report.videos) == 5
+    assert by_name["clip_with_face.mp4"].face_outcome == "detections"
+    assert by_name["clip_dark_face.mp4"].face_outcome == "detections"  # robust mode
+    assert by_name["clip_plain.mp4"].face_outcome == "no_detection_in_sample"
+    assert by_name["clip_geotagged.mp4"].sensitive_metadata_keys
+    assert by_name["clip_dark_face.mp4"].frames_low_light > 0
     assert "clip_with_face.mp4" not in report.model_dump_json()
     assert report.summary.videos_with_sensitive_metadata == 1
+    assert report.summary.videos_with_face_detections == 2
     # values of tags must never be stored
     assert "+00.0000" not in report.model_dump_json()
+
+
+def test_demo_dark_face_is_missed_without_robust_mode(tmp_path: Path) -> None:
+    pytest.importorskip("skimage")
+    dataset = create_demo_dataset(tmp_path / "demo")
+    report = run_scan(dataset, robust=False)
+    dark = next(
+        v for v in report.videos if v.path_id == path_identifier("clip_dark_face.mp4", report.path_salt)
+    )
+    assert dark.face_outcome == "no_detection_in_sample"
+    assert dark.quality_limited  # the report says this negative is not reliable
 
 
 @pytest.mark.parametrize(

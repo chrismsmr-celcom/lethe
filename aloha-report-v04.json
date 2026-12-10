@@ -1,0 +1,256 @@
+{
+  "schema_version": "0.3.0",
+  "report_id": "6d233357-41d8-43bf-a754-00dd22929597",
+  "created_at": "2026-12-09T15:22:46.778882Z",
+  "lethe_version": "0.4.0",
+  "dataset": {
+    "format": "lerobot",
+    "format_version": "v3.0"
+  },
+  "inventory_sha256": "80c13a8da5a33aa385d5ead57e406d16ae6f55604d01cb45be2e02646daabf0b",
+  "path_salt": "d0cec257e7304938bed6060a24874cbb",
+  "dataset_stable": true,
+  "file_count": 25,
+  "sampling": {
+    "strategy": "uniform",
+    "interval_seconds": 2.0,
+    "min_frames_per_video": 3,
+    "max_frames_per_video": 30
+  },
+  "scanners": [
+    {
+      "name": "face-detection",
+      "version": "opencv-zoo-yunet-2023mar@sha256:8f2383e4dd3c",
+      "status": "completed",
+      "detail": null,
+      "parameters": {
+        "score_threshold": 0.7,
+        "nms_threshold": 0.3,
+        "top_k": 5000,
+        "model_sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+      }
+    },
+    {
+      "name": "container-metadata",
+      "version": "pyav-18.1.1",
+      "status": "completed",
+      "detail": null,
+      "parameters": {}
+    },
+    {
+      "name": "parquet-tabular",
+      "version": "pyarrow-26.0.1",
+      "status": "completed",
+      "detail": null,
+      "parameters": {
+        "max_rows_per_file": 250000,
+        "batch_size": 2048
+      }
+    }
+  ],
+  "videos": [
+    {
+      "path_id": "c464f70989771ba0c2a61a3008f71760998c8baee175319ae0520c63561c085c",
+      "readable": true,
+      "sampling_complete": true,
+      "planned_sample_count": 30,
+      "width": 640,
+      "height": 480,
+      "fps": 50.0,
+      "frame_count": 25000,
+      "duration_seconds": 500.0,
+      "sampled_frame_indices": [
+        400,
+        1200,
+        2000,
+        2900,
+        3700,
+        4500,
+        5400,
+        6200,
+        7000,
+        7900,
+        8700,
+        9500,
+        10400,
+        11200,
+        12000,
+        12900,
+        13700,
+        14500,
+        15400,
+        16200,
+        17000,
+        17900,
+        18700,
+        19500,
+        20400,
+        21200,
+        22000,
+        22900,
+        23700,
+        24500
+      ],
+      "has_audio": false,
+      "metadata_keys": [
+        "compatible_brands",
+        "encoder",
+        "handler_name",
+        "language",
+        "major_brand",
+        "minor_version"
+      ],
+      "sensitive_metadata_keys": [],
+      "face_outcome": "no_detection_in_sample",
+      "frames_with_faces": 0,
+      "total_face_detections": 0,
+      "max_faces_in_frame": 0
+    }
+  ],
+  "tabular_files": [
+    {
+      "path_id": "1be78d28eeb226e5f966830b7c7d12b4afb62047e98bf3ca5e943b019911a715",
+      "readable": true,
+      "rows_total": 7500,
+      "rows_examined": 7500,
+      "scan_complete": true,
+      "columns_inspected": 8,
+      "findings": [
+        {
+          "column": "observation.state",
+          "category": "motion_or_control_data",
+          "severity": "review",
+          "schema_match": true,
+          "value_matches": 0,
+          "note": "Robot state/action or motion data may reveal behaviour; this is not proof of human identity."
+        },
+        {
+          "column": "action",
+          "category": "motion_or_control_data",
+          "severity": "review",
+          "schema_match": true,
+          "value_matches": 0,
+          "note": "Robot state/action or motion data may reveal behaviour; this is not proof of human identity."
+        }
+      ]
+    },
+    {
+      "path_id": "e1a56941617ef63627ea398b9d32037f13c59d6694b0df3a95da7440e4e321b5",
+      "readable": true,
+      "rows_total": 7500,
+      "rows_examined": 7500,
+      "scan_complete": true,
+      "columns_inspected": 8,
+      "findings": [
+        {
+          "column": "observation.state",
+          "category": "motion_or_control_data",
+          "severity": "review",
+          "schema_match": true,
+          "value_matches": 0,
+          "note": "Robot state/action or motion data may reveal behaviour; this is not proof of human identity."
+        },
+        {
+          "column": "action",
+          "category": "motion_or_control_data",
+          "severity": "review",
+          "schema_match": true,
+          "value_matches": 0,
+          "note": "Robot state/action or motion data may reveal behaviour; this is not proof of human identity."
+        }
+      ]
+    },
+    {
+      "path_id": "c8ddef14c009e49ecee34f43d1729138068892226d20df6e99f6f5dbe637ed3f",
+      "readable": true,
+      "rows_total": 7500,
+      "rows_examined": 7500,
+      "scan_complete": true,
+      "columns_inspected": 8,
+      "findings": [
+        {
+          "column": "observation.state",
+          "category": "motion_or_control_data",
+          "severity": "review",
+          "schema_match": true,
+          "value_matches": 0,
+          "note": "Robot state/action or motion data may reveal behaviour; this is not proof of human identity."
+        },
+        {
+          "column": "action",
+          "category": "motion_or_control_data",
+          "severity": "review",
+          "schema_match": true,
+          "value_matches": 0,
+          "note": "Robot state/action or motion data may reveal behaviour; this is not proof of human identity."
+        }
+      ]
+    },
+    {
+      "path_id": "6aaf94ddc648df92a7488027a9a2c52d51c2ffd0eff855e7c0c3ef348acfe821",
+      "readable": true,
+      "rows_total": 2500,
+      "rows_examined": 2500,
+      "scan_complete": true,
+      "columns_inspected": 8,
+      "findings": [
+        {
+          "column": "observation.state",
+          "category": "motion_or_control_data",
+          "severity": "review",
+          "schema_match": true,
+          "value_matches": 0,
+          "note": "Robot state/action or motion data may reveal behaviour; this is not proof of human identity."
+        },
+        {
+          "column": "action",
+          "category": "motion_or_control_data",
+          "severity": "review",
+          "schema_match": true,
+          "value_matches": 0,
+          "note": "Robot state/action or motion data may reveal behaviour; this is not proof of human identity."
+        }
+      ]
+    },
+    {
+      "path_id": "045a1fc3d36c180bd3b782be85fa7d204f5fcf455f9552faa444efb715a853bb",
+      "readable": true,
+      "rows_total": 50,
+      "rows_examined": 50,
+      "scan_complete": true,
+      "columns_inspected": 58,
+      "findings": []
+    },
+    {
+      "path_id": "4a23432372e1d42121860d156c6efd73335ceffeeb95ed59393e29e33d14c371",
+      "readable": true,
+      "rows_total": 1,
+      "rows_examined": 1,
+      "scan_complete": true,
+      "columns_inspected": 2,
+      "findings": []
+    }
+  ],
+  "summary": {
+    "overall": "findings_detected",
+    "complete": true,
+    "videos_total": 1,
+    "videos_readable": 1,
+    "videos_with_face_detections": 0,
+    "videos_with_audio": 0,
+    "videos_with_sensitive_metadata": 0,
+    "sampled_frame_coverage": 0.0012
+  },
+  "limitations": [
+    "Face detection runs on sampled frames only; no detection in the sample does not prove that a video contains no faces.",
+    "Face detection can miss small, profile, occluded, masked or motion-blurred faces; recall depends on the selected model and sampling policy.",
+    "Audio is detected as a stream only; speech content is not analysed.",
+    "Metadata inspection lists tag key names only; tag values are not stored in this report.",
+    "File identifiers are salted hashes of relative paths; they are not reversible by this report.",
+    "Parquet scanning checks schema labels and selected string patterns only; it does not infer identity from numeric trajectories.",
+    "Motion and robot-control columns are flagged for review, not classified as personal data by themselves.",
+    "Parquet values are streamed in bounded batches; reports contain aggregate counts and column names, never cell values.",
+    "No OCR, license-plate, screen-text or object-level privacy scanning is performed.",
+    "This report is evidence of what was inspected, not a privacy or legal certification."
+  ]
+}
