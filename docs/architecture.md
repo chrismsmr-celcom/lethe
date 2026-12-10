@@ -36,7 +36,8 @@ Other robotics dataset formats, streaming multi-terabyte manifests, point clouds
 - scan/tabular: optional bounded PyArrow inspection for LeRobot Parquet.
 - policy: versioned YAML parsing, strict schema validation and deterministic rule evaluation.
 - crypto: Ed25519 key generation/loading, RFC 8785 canonicalization and signature operations.
-- passport: Dataset Passport model, builder and verifier.\n- hub / s3 / supabase_storage: optional remote dataset acquisition adapters with detached source manifests and exact-revision/version integrity checks.
+- passport: Dataset Passport model, builder and verifier.
+- hub / s3 / supabase_storage: optional remote dataset acquisition adapters with detached source manifests and exact-revision/version integrity checks.
 - reporting: JSON, Markdown and standalone HTML output.
 
 ## Scan Report and policy boundary
