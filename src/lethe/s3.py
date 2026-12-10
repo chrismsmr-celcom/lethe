@@ -28,6 +28,16 @@ def _safe_key_path(key: str, prefix: str) -> PurePosixPath:
         raise S3DatasetError("S3 returned an object outside the requested prefix.")
     relative_name = key[len(prefix) :]
     path = PurePosixPath(relative_name)
+    windows_reserved = {"CON", "PRN", "AUX", "NUL"} | {
+        f"{prefix}{number}" for prefix in ("COM", "LPT") for number in range(1, 10)
+    }
+    forbidden_windows_characters = '<>:"|?*'
+    unsafe_windows_component = any(
+        any(character in part for character in forbidden_windows_characters)
+        or part.endswith((".", " "))
+        or part.split(".", maxsplit=1)[0].upper() in windows_reserved
+        for part in path.parts
+    )
     if (
         not relative_name
         or relative_name.endswith("/")
@@ -37,9 +47,10 @@ def _safe_key_path(key: str, prefix: str) -> PurePosixPath:
         or chr(0) in relative_name
         or path.as_posix() != relative_name
         or ":" in relative_name
+        or unsafe_windows_component
         or any(part in {"", ".", ".."} for part in path.parts)
     ):
-        raise S3DatasetError(f"Unsafe or non-file S3 object key: {key!r}")
+        raise S3DatasetError(f"Unsafe or non-portable S3 object key: {key!r}")
     return path
 
 
