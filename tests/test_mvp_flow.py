@@ -48,6 +48,30 @@ def test_passport_embeds_signed_scan_summary(tmp_path: Path) -> None:
     assert result["inspection_overall"] == "findings_detected"
 
 
+
+def test_policy_evaluation_is_embedded_in_signed_passport(tmp_path: Path) -> None:
+    dataset, _out, report_path, private, public = _setup(tmp_path)
+    raw = json.loads(report_path.read_text(encoding="utf-8"))
+    raw["policy_evaluation"] = {
+        "policy_version": 1,
+        "policy_name": "ci-gate",
+        "policy_sha256": "a" * 64,
+        "rules": {"max_faces_per_frame": 0},
+        "passed": False,
+        "violations": [{"rule": "max_faces_per_frame", "video": "video_1", "observed": 1, "threshold": 0}],
+    }
+    report_path.write_text(json.dumps(raw), encoding="utf-8")
+    passport = create_passport(
+        dataset, private, report_path=report_path, private_key_password=KEY_PASSWORD
+    )
+    assert passport.payload.inspection.policy_evaluation == raw["policy_evaluation"]
+    passport_path = tmp_path / "signed-policy-passport.json"
+    passport_path.write_text(passport.model_dump_json(indent=2), encoding="utf-8")
+    verified = verify_passport(passport_path, dataset, public, report_path=report_path)
+    assert verified["status"] == "INTACT"
+    assert verified["report_verified"] is True
+
+
 def test_editing_the_summary_inside_the_passport_breaks_the_signature(tmp_path: Path) -> None:
     dataset, out, report_path, private, public = _setup(tmp_path)
     passport = create_passport(dataset, private, report_path=report_path, private_key_password=KEY_PASSWORD)
