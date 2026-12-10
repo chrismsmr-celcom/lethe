@@ -14,8 +14,8 @@ from pydantic import ValidationError
 from rfc3161_client import (
     HashAlgorithm,
     TimestampRequestBuilder,
-    VerifierBuilder,
     VerificationError,
+    VerifierBuilder,
     decode_timestamp_response,
 )
 
