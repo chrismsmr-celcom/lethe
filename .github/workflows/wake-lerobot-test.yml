@@ -1,0 +1,140 @@
+name: Lethe real-world LeRobot dataset test
+
+on:
+  push:
+    branches:
+      - chore/repository-cleanup-trust-boundaries
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lethe-wake-lerobot-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wake-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Lethe inspection dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[media,parquet,ocr]"
+          python -m pip install "huggingface_hub>=0.27,<2.0"
+
+      - name: Resolve immutable Hub revision and download one episode
+        id: dataset
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from huggingface_hub import HfApi, snapshot_download
+
+          repo_id = "wake-inc/wake-egocentric-10h-sample"
+          output = Path("${{ runner.temp }}/wake-sample")
+          info = HfApi().dataset_info(repo_id, repo_type="dataset")
+          revision = info.sha
+          if not revision or len(revision) != 40:
+              raise RuntimeError(f"Hub did not return an immutable commit SHA: {revision!r}")
+
+          # One video + its Parquet shard, with the complete small metadata tree.
+          # This is a deliberately partial snapshot, not the full 10-hour dataset.
+          snapshot_download(
+              repo_id=repo_id,
+              repo_type="dataset",
+              revision=revision,
+              local_dir=str(output),
+              allow_patterns=[
+                  "README.md",
+                  "meta/**",
+                  "data/chunk-000/file-000.parquet",
+                  "videos/observation.images.ego/chunk-000/file-000.mp4",
+              ],
+          )
+          source = {
+              "repo_id": repo_id,
+              "repo_type": "dataset",
+              "resolved_commit": revision,
+              "scope": "partial_snapshot",
+              "included_episode_files": [
+                  "data/chunk-000/file-000.parquet",
+                  "videos/observation.images.ego/chunk-000/file-000.mp4",
+              ],
+              "note": "One-episode smoke test. The passport covers only downloaded files, not the complete upstream dataset.",
+          }
+          Path("${{ runner.temp }}/lethe-output").mkdir(parents=True, exist_ok=True)
+          Path("${{ runner.temp }}/lethe-output/source-snapshot.json").write_text(
+              json.dumps(source, indent=2) + "\n", encoding="utf-8"
+          )
+          with open("${{ github.output }}", "a", encoding="utf-8") as stream:
+              stream.write(f"revision={revision}\n")
+          print(json.dumps(source, indent=2))
+          PY
+
+      - name: Inspect the LeRobot v3 sample
+        run: |
+          lethe inspect "${{ runner.temp }}/wake-sample"
+          test -s "${{ runner.temp }}/wake-sample/meta/info.json"
+          test -s "${{ runner.temp }}/wake-sample/data/chunk-000/file-000.parquet"
+          test -s "${{ runner.temp }}/wake-sample/videos/observation.images.ego/chunk-000/file-000.mp4"
+
+      - name: Download pinned face detector
+        run: lethe model download yunet
+
+      - name: Run sampled video, OCR, metadata and Parquet inspection
+        run: |
+          lethe scan "${{ runner.temp }}/wake-sample" \
+            --output "${{ runner.temp }}/lethe-output/scan-report.json" \
+            --html "${{ runner.temp }}/lethe-output/scan-report.html" \
+            --interval 1 --max-frames 30 --face-model yunet --ocr on
+
+      - name: Create and independently verify Dataset Passport
+        run: |
+          mkdir -p "${{ runner.temp }}/lethe-keys"
+          printf '%s' 'ci-test-passphrase-2026' > "${{ runner.temp }}/passphrase.txt"
+          chmod 600 "${{ runner.temp }}/passphrase.txt"
+          lethe keygen --output-dir "${{ runner.temp }}/lethe-keys" \
+            --password-file "${{ runner.temp }}/passphrase.txt"
+          lethe passport create "${{ runner.temp }}/wake-sample" \
+            --private-key "${{ runner.temp }}/lethe-keys/lethe-ed25519-private.pem" \
+            --password-file "${{ runner.temp }}/passphrase.txt" \
+            --report "${{ runner.temp }}/lethe-output/scan-report.json" \
+            --output "${{ runner.temp }}/lethe-output/dataset-passport.json"
+          lethe verify "${{ runner.temp }}/lethe-output/dataset-passport.json" \
+            "${{ runner.temp }}/wake-sample" \
+            --pubkey "${{ runner.temp }}/lethe-keys/lethe-ed25519-public.pem" \
+            --report "${{ runner.temp }}/lethe-output/scan-report.json"
+          cp "${{ runner.temp }}/lethe-keys/lethe-ed25519-public.pem" \
+            "${{ runner.temp }}/lethe-output/lethe-ed25519-public.pem"
+
+      - name: Confirm tampering is detected
+        run: |
+          cp -a "${{ runner.temp }}/wake-sample" "${{ runner.temp }}/wake-sample-tampered"
+          printf '\n' >> "${{ runner.temp }}/wake-sample-tampered/meta/stats.json"
+          if lethe verify "${{ runner.temp }}/lethe-output/dataset-passport.json" \
+            "${{ runner.temp }}/wake-sample-tampered" \
+            --pubkey "${{ runner.temp }}/lethe-output/lethe-ed25519-public.pem"; then
+            echo "Tampered dataset unexpectedly verified"
+            exit 1
+          else
+            echo "Expected result: tampering detected"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lethe-wake-lerobot-test
+          path: ${{ runner.temp }}/lethe-output/
+          if-no-files-found: warn
+          retention-days: 14
