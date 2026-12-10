@@ -12,7 +12,7 @@ from lethe.crypto.signing import generate_keypair
 from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory, hash_file
 from lethe.passport import create_passport, verify_passport
-from lethe.passport.models import DatasetPassport
+from lethe.passport.models import DatasetPassport\nfrom lethe.policy import PolicyError, evaluate_policy, load_policy
 from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 
@@ -73,7 +73,7 @@ def keygen(
     private_path = output_dir / "lethe-ed25519-private.pem"
     public_path = output_dir / "lethe-ed25519-public.pem"
     try:
-        key_id = generate_keypair(private_path, public_path)
+        password = password_file.read_text(encoding="utf-8").rstrip("\\r\\n").encode() if password_file else getpass.getpass("Private key passphrase (min 12 characters): ").encode()\n        if len(password) < 12:\n            raise PassportError("Passphrase must contain at least 12 characters")\n        if not password_file and getpass.getpass("Confirm passphrase: ").encode() != password:\n            raise PassportError("Passphrases do not match")\n        key_id = generate_keypair(private_path, public_path, password)
     except PassportError as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=2) from exc
@@ -81,7 +81,7 @@ def keygen(
         "private_key": str(private_path),
         "public_key": str(public_path),
         "key_id": key_id,
-        "warning": "The private key is unencrypted. Store it securely and never commit it.",
+        "encryption": "Encrypted PEM (BestAvailableEncryption); protect the passphrase separately.",
     }, indent=2))
 
 
@@ -99,7 +99,7 @@ def passport_create(
         resolved_output = output.expanduser().resolve()
         if resolved_output == resolved_dataset or resolved_dataset in resolved_output.parents:
             raise PassportError("Passport output must be outside the dataset directory")
-        result = create_passport(dataset, private_key, report_path=report, claims_path=claims)
+        key_password = password_file.read_text(encoding="utf-8").rstrip("\\r\\n").encode() if password_file else getpass.getpass("Private key passphrase: ").encode()\n        result = create_passport(dataset, private_key, report_path=report, claims_path=claims, private_key_password=key_password)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(result.model_dump_json(indent=2), encoding="utf-8")
     except (LetheError, OSError, ValueError) as exc:
@@ -158,7 +158,7 @@ def scan(
             robust=robust, text=ocr, ocr_max_frames=ocr_max_frames,
         )
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+        if policy_file is not None:\n            scan_policy = load_policy(policy_file)\n            evaluation = evaluate_policy(report, scan_policy)\n            report = report.model_copy(update={"policy_evaluation": evaluation})\n        output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
         if markdown is not None:
             markdown.parent.mkdir(parents=True, exist_ok=True)
             markdown.write_text(render_markdown(report), encoding="utf-8")
