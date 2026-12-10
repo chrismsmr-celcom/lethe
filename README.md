@@ -29,6 +29,7 @@ privacy scan, and provider declarations about provenance and consent.
   report** (`--html`) with optional in-browser passport signature verification.
 - `lethe passport create`: signs file inventory + scan summary + declarations (Ed25519, RFC 8785).
 - `lethe verify`: checks signature (against a key *you* supply), file integrity and optional report binding.
+- Optional `lethe passport timestamp` / `verify-timestamp`: obtain and independently verify detached RFC 3161 time evidence over the exact passport bytes (`.[timestamp]` extra).
 
 ## Documentation
 
@@ -36,7 +37,7 @@ privacy scan, and provider declarations about provenance and consent.
 - [Policies and encrypted keys](docs/policies-and-keys.md) — YAML schema, policy semantics, exit codes, encrypted Ed25519 keys and secure automation.
 - [CI integration](docs/ci-integration.md) — GitHub Actions workflow template, secret handling and pipeline design.
 - [Scan Report reference](docs/scan-report.md)
-- [Dataset Passport reference](docs/dataset-passport.md)
+- [Dataset Passport reference](docs/dataset-passport.md) — signing, verification and optional RFC 3161 timestamp evidence.
 - [Architecture](docs/architecture.md)
 - [Limitations and trust model](docs/limitations.md)
 
