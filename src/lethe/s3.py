@@ -98,7 +98,7 @@ def _list_latest_versions(client: Any, bucket: str, prefix: str) -> list[dict[st
     except Exception as exc:
         raise S3DatasetError(f"Could not list versioned S3 objects: {exc}") from exc
 
-    objects = [item for item in latest.values() if not item["is_delete_marker"]]
+    objects = [\n        item\n        for item in latest.values()\n        if not item["is_delete_marker"]\n        and not (item["key"].endswith("/") and item.get("size_bytes") == 0)\n    ]
     if not objects:
         raise S3DatasetError(
             "No current objects found under this prefix. The bucket must have versioning enabled."
@@ -386,6 +386,11 @@ def verify_s3_dataset(
         ):
             raise S3DatasetError(f"Local or remote content integrity mismatch for {key!r}.")
         current_checksum = _checksum_metadata(metadata)
+        for checksum_name in ("checksum_sha256", "checksum_sha1", "checksum_type"):
+            if record.get(checksum_name) != current_checksum.get(checksum_name):
+                raise S3DatasetError(
+                    f"Pinned S3 checksum metadata changed for {key!r} ({checksum_name})."
+                )
         provider_status = _verify_provider_checksum(
             current_checksum, remote_sha256, remote_sha1, key
         )
