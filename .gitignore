@@ -13,3 +13,14 @@ build/
 *.key
 lethe-report.json
 lethe-passport.json
+
+# Local demo output and manually generated inspection artifacts
+/lethe-demo/
+/out/
+/aloha-passport*.json
+/aloha-report*
+/inventory-before.json
+/inventory-after-*.json
+
+# Local dataset copies; keep curated fixtures under tests/fixtures/
+/datasets/inventory-test/

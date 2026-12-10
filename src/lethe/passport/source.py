@@ -38,7 +38,7 @@ def load_supabase_source_reference(manifest_path: Path) -> SupabaseSourceReferen
         raise PassportError("Supabase source manifest totals do not match its file records")
     try:
         return SupabaseSourceReference(
-            schema=manifest["schema"],
+            manifest_schema=manifest["schema"],
             manifest_sha256=hashlib.sha256(raw_bytes).hexdigest(),
             bucket=manifest["bucket"],
             prefix=manifest["prefix"],

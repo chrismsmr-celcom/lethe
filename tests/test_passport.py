@@ -149,8 +149,12 @@ def test_supabase_source_manifest_is_bound_to_passport_and_verified(tmp_path: Pa
         dataset, private_key, private_key_password=b"test-passphrase-123",
         source_manifest_path=source,
     )
+    assert passport.payload.source is not None
+    assert passport.payload.source.manifest_schema == "lethe-supabase-source-1"
     passport_path = tmp_path / "passport.json"
     passport_path.write_text(passport.model_dump_json(), encoding="utf-8")
+    serialized_passport = json.loads(passport_path.read_text(encoding="utf-8"))
+    assert serialized_passport["payload"]["source"]["manifest_schema"] == "lethe-supabase-source-1"
 
     result = verify_passport(passport_path, dataset, public_key, source_manifest_path=source)
     assert result["status"] == "INTACT"
