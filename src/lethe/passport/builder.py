@@ -60,6 +60,7 @@ def create_passport(
             report_path=None,
             report_sha256=hash_file(report_path),
             summary=report.summary,
+            policy_evaluation=report.policy_evaluation,
         )
     else:
         path_salt = uuid.uuid4().hex
