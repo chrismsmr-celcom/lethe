@@ -171,6 +171,7 @@ def scan(
         if policy_file is not None:
             scan_policy = load_policy(policy_file)
             evaluation = evaluate_policy(report, scan_policy)
+            evaluation["policy_sha256"] = hash_file(policy_file)
             report = report.model_copy(update={"policy_evaluation": evaluation})
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
