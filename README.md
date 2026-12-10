@@ -30,28 +30,53 @@ privacy scan, and provider declarations about provenance and consent.
 - `lethe passport create`: signs file inventory + scan summary + declarations (Ed25519, RFC 8785).
 - `lethe verify`: checks signature (against a key *you* supply), file integrity and optional report binding.
 
+## Documentation
+
+- [Installation and first run](docs/installation.md) — Windows, macOS, Linux, virtual environments, extras, troubleshooting and a complete first run.
+- [Policies and encrypted keys](docs/policies-and-keys.md) — YAML schema, policy semantics, exit codes, encrypted Ed25519 keys and secure automation.
+- [CI integration](docs/ci-integration.md) — GitHub Actions workflow template, secret handling and pipeline design.
+- [Scan Report reference](docs/scan-report.md)
+- [Dataset Passport reference](docs/dataset-passport.md)
+- [Architecture](docs/architecture.md)
+- [Limitations and trust model](docs/limitations.md)
+
 ## Try it in two minutes
 
-    python -m venv .venv && source .venv/bin/activate     # Windows: .venv\\Scripts\\Activate.ps1
-    pip install -e ".[demo]"          # media + demo extras (OpenCV, PyAV, scikit-image)
+The full [installation guide](docs/installation.md) includes setup paths for Windows PowerShell, Windows Command Prompt, macOS and Linux.
 
-    lethe demo ./lethe-demo            # synthetic dataset: one clip with a face, one geotagged
-    lethe scan ./lethe-demo/dataset -o ./out/report.json --markdown ./out/report.md
-    lethe keygen -o ./keys
-    lethe passport create ./lethe-demo/dataset -k ./keys/lethe-ed25519-private.pem \\
-        -o ./out/passport.json --report ./out/report.json --claims ./lethe-demo/claims.json
-    lethe verify ./out/passport.json ./lethe-demo/dataset \\
-        -k ./keys/lethe-ed25519-public.pem --report ./out/report.json      # -> INTACT
+**macOS / Linux**
+~~~bash
+git clone https://github.com/christopherdikesa/lethe.git
+cd lethe
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[demo,media]"
+lethe demo ./lethe-demo
+lethe scan ./lethe-demo/dataset --output ./out/report.json --markdown ./out/report.md
+lethe keygen --output-dir ./keys
+~~~
 
-    echo x >> ./lethe-demo/dataset/clip_plain.mp4
-    lethe verify ./out/passport.json ./lethe-demo/dataset \\
-        -k ./keys/lethe-ed25519-public.pem                                  # -> MODIFIED (exit 1)
+**Windows PowerShell**
+~~~powershell
+git clone https://github.com/christopherdikesa/lethe.git
+cd lethe
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[demo,media]"
+lethe demo .\lethe-demo
+lethe scan .\lethe-demo\dataset --output .\out\report.json --markdown .\out\report.md
+lethe keygen --output-dir .\keys
+~~~
 
-Outputs (reports, passports, keys) must live **outside** the dataset directory.
+The key-generation command prompts for a passphrase. Complete passport creation and verification by following the [installation guide](docs/installation.md). Keep reports, passports and keys outside the dataset directory.
+
+The demo creates synthetic data for a smoke test. It is not an accuracy benchmark.
 
 ## New in 0.5.0
 
-    pip install -e ".[ocr]"                       # adds offline OCR (RapidOCR + onnxruntime)
+    pip install -e ".[media,ocr]"                  # video decoding + offline OCR (RapidOCR + onnxruntime)
     lethe scan ./dataset -o ./out/report.json --html ./out/report.html     # OCR runs automatically if installed
     lethe scan ./dataset --ocr off --no-robust ...                          # faster, weaker
     lethe report ./out/report.json --html ./out/report.html --passport ./out/passport.json
@@ -82,7 +107,7 @@ Outputs (reports, passports, keys) must live **outside** the dataset directory.
     lethe scan <dataset>               sampled privacy scan -> Scan Report (--face-model auto|haar|yunet)
     lethe model download yunet         download the pinned YuNet ONNX model (MIT)
     lethe report <report.json>         render a Scan Report as Markdown
-    lethe keygen                       generate an Ed25519 key pair
+    lethe keygen                       generate an encrypted Ed25519 key pair
     lethe passport create <dataset>    sign a Dataset Passport
     lethe verify <passport> <dataset>  verify signature, files, optional report hash
     lethe schema                       print the Dataset Passport JSON Schema
@@ -97,7 +122,7 @@ Outputs (reports, passports, keys) must live **outside** the dataset directory.
 - Consent and provenance are **declarations by the provider**, not validated facts.
 - A valid signature proves control of a key, not the identity of its holder.
 
-See `docs/limitations.md`, `docs/scan-report.md`, and `docs/dataset-passport.md`.
+See `docs/limitations.md`, `docs/scan-report.md`, `docs/dataset-passport.md`, `docs/policies-and-keys.md`, and `docs/ci-integration.md`.
 
 The real LeRobot v3 integration test is opt-in. Run the GitHub Actions workflow
 **Real LeRobot v3 integration** to download the public LIBERO spatial suite and exercise
@@ -111,8 +136,7 @@ This is an initial signal scanner, not semantic understanding of trajectories. I
 
 ## Not implemented yet
 
-OCR / license-plate / screen-text scanning, speech transcription, streaming manifests for
-multi-TB datasets, RLDS/Open X adapters, trust registries, timestamping (RFC 3161).
+Speech transcription, streaming manifests for multi-TB datasets, RLDS/Open X adapters, trust registries, RFC 3161 trusted timestamping, and native remote dataset access through Hugging Face Hub or S3. CI integration is currently documented as a workflow template; Lethe does not yet ship a maintained composite GitHub Action. OCR for sampled video frames is implemented when the optional [ocr] extra is installed.
 
 ## Community and contributing
 
@@ -140,30 +164,8 @@ media tests are skipped.
 Apache-2.0. See LICENSE.
 
 
-## CI policies and encrypted signing keys
+## Policies, signing keys and automation
 
-Private Ed25519 keys generated by `lethe keygen` are encrypted with a passphrase.
-The CLI prompts for a passphrase (minimum 12 characters) and confirmation. For
-non-interactive automation, provide a passphrase file from a protected CI secret:
+Lethe supports versioned YAML scan policies (lethe scan --policy) and encrypted Ed25519 private keys (lethe keygen). Policy outcomes are included in the JSON Scan Report and signed inspection evidence when the passport is created with --report. A policy evaluates sampled evidence only; it does not make scanning exhaustive or certify privacy, consent or legality.
 
-```powershell
-lethe keygen --output-dir .\keys --password-file .\lethe-key-password.txt
-lethe passport create .\dataset --private-key .\keys\lethe-ed25519-private.pem --password-file .\lethe-key-password.txt --output .\passport.json --report .\report.json
-```
-
-Do not commit the password file or expose it in CI logs. Prefer a secret-mounted
-file with restrictive permissions. The public key remains unencrypted.
-
-A YAML policy can turn scan results into a deterministic CI gate. Start from
-[`examples/policy.yaml`](examples/policy.yaml):
-
-```powershell
-lethe scan .\dataset --policy .\examples\policy.yaml --output .\report.json --markdown .\report.md
-```
-
-The policy evaluation (name, pass/fail, and rule violations) is embedded in the
-JSON scan report. Exit code `4` means the policy failed; exit code `2` means
-the policy file or scan could not be processed. If a passport is created with
-`--report`, its report hash binds this policy evaluation into the signed
-passport. Policy checks only the sampled evidence in the report: they do not
-turn sampling into exhaustive inspection or legal/privacy certification.
+For the complete schema, examples, secure password-file usage, exit codes and a GitHub Actions workflow template, see [Policies and encrypted keys](docs/policies-and-keys.md) and [CI integration](docs/ci-integration.md).

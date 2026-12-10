@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.5.0 (unreleased)
+- Versioned YAML scan policies (`--policy`) with face-count, sensitive OCR text, sensitive metadata, quality-limited and incomplete-scan gates; policy digest and result are included in Scan Reports and signed passport inspection evidence.
+- New Ed25519 private keys are encrypted PKCS#8 PEM files; interactive passphrase prompts and protected `--password-file` support for automation. Legacy unencrypted PEM loading remains compatible.
+- Cross-platform installation, policy/key security and CI integration guides for Windows, macOS and Linux.
 - Robust face detection: contrast/gamma, sharpen, upscale and rotation retries (`--robust`, default on).
 - Per-frame quality metrics and `quality_limited` videos; limited videos can no longer yield a
   `no_detections_in_sample` verdict.

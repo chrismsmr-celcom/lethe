@@ -1,4 +1,4 @@
-# Scan Report v0.4.0
+# Scan Report v0.5.0
 
 Produced by Lethe scan. The report records what was inspected and what was found.
 
@@ -112,3 +112,12 @@ unavailable) and the limitations list states it.
 `lethe scan --html` / `lethe report --html` write one offline page (CSP `default-src 'none'`).
 With `--passport` it embeds the passport for in-browser Ed25519 verification against a
 reader-supplied public key (WebCrypto; unsupported browsers are told to use `lethe verify`).
+
+
+## Policy evaluation
+
+When scan is run with --policy path/to/policy.yaml, the JSON report includes policy_evaluation. It records the policy schema version and name, effective rule values, SHA-256 digest of the policy file, pass/fail result and rule violations. The digest identifies the exact policy file bytes used for that run.
+
+The policy is evaluated after scanning; it does not change sample selection or trigger extra scanners. A policy failure returns exit code 4. A scan/configuration error returns 2. The optional --fail-on-findings flag returns 3 for an overall findings_detected result. See policies-and-keys.md for rule definitions and exact semantics.
+
+When the report is supplied to lethe passport create --report, the passport stores the policy evaluation in its signed inspection section and binds the exact report bytes by SHA-256. A report hash proves which report was signed, not that its findings are correct or exhaustive.
