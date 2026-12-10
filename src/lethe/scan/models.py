@@ -4,7 +4,7 @@ Reports contain opaque, report-scoped file identifiers rather than raw paths.
 They store counts and metadata key names only, never media payloads or tag values.
 """
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
