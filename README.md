@@ -28,6 +28,16 @@ privacy scan, and provider declarations about provenance and consent.
 - `lethe passport create`: signs file inventory + scan summary + declarations (Ed25519, RFC 8785).
 - `lethe verify`: checks signature (against a key *you* supply), file integrity and optional report binding.
 
+## Documentation
+
+- [Installation and first run](docs/installation.md) — Windows, macOS, Linux, virtual environments, extras, troubleshooting and a complete first run.
+- [Policies and encrypted keys](docs/policies-and-keys.md) — YAML schema, policy semantics, exit codes, encrypted Ed25519 keys and secure automation.
+- [CI integration](docs/ci-integration.md) — GitHub Actions workflow template, secret handling and pipeline design.
+- [Scan Report reference](docs/scan-report.md)
+- [Dataset Passport reference](docs/dataset-passport.md)
+- [Architecture](docs/architecture.md)
+- [Limitations and trust model](docs/limitations.md)
+
 ## Try it in two minutes
 
     python -m venv .venv && source .venv/bin/activate     # Windows: .venv\\Scripts\\Activate.ps1
@@ -109,8 +119,7 @@ This is an initial signal scanner, not semantic understanding of trajectories. I
 
 ## Not implemented yet
 
-OCR / license-plate / screen-text scanning, speech transcription, streaming manifests for
-multi-TB datasets, RLDS/Open X adapters, trust registries, timestamping (RFC 3161).
+Speech transcription, streaming manifests for multi-TB datasets, RLDS/Open X adapters, trust registries, RFC 3161 trusted timestamping, and native remote dataset access through Hugging Face Hub or S3. CI integration is currently documented as a workflow template; Lethe does not yet ship a maintained composite GitHub Action. OCR for sampled video frames is implemented when the optional [ocr] extra is installed.
 
 ## Community and contributing
 
