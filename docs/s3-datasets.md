@@ -56,7 +56,9 @@ the prefix while Lethe lists it, different keys can reflect slightly different l
 For reproducible snapshots, freeze writes to the prefix during the download or publish datasets
 under immutable, never-reused prefixes.
 
-Object keys that cannot be represented safely and consistently on Windows (reserved device names, trailing dots/spaces, or forbidden path characters) are rejected rather than silently renamed.\n\nA successful download creates a detached manifest beside the dataset:
+Object keys that cannot be represented safely and consistently on Windows (reserved device names, trailing dots/spaces, or forbidden path characters) are rejected rather than silently renamed.
+
+A successful download creates a detached manifest beside the dataset:
 `<destination>.lethe-s3.json`. It records the bucket/prefix, each object key and VersionId,
 byte size, ETag as informational metadata, SHA-256 and SHA-1 calculated from downloaded bytes,
 and any S3 checksum metadata returned by the service.
