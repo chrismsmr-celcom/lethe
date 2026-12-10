@@ -1,7 +1,7 @@
 # Lethe
 
 <p align="center">
-  <img src="docs/lethe-logo.svg" alt="Lethe — Cryptographic passport for robotic datasets" width="720">
+  <img src="docs/Logo Lethe.png" alt="Lethe — Cryptographic passport for robotic datasets" width="720">
 </p>
 
 **Verify the data before training the robot.**
