@@ -290,10 +290,10 @@ def assessment(
     report_file: Path,
     organization: str = typer.Option(..., "--organization", help="Dataset owner or recipient organization."),
     dataset_name: str = typer.Option(..., "--dataset-name", help="Human-readable dataset name."),
-    html_output: Path = typer.Option(Path("lethe-assessment.html"), "--html", "-o"),
+    html_output: Path = typer.Option(Path("lethe-assessment.html"), "--html", "-o"),  # noqa: B008
     source_url: str | None = typer.Option(None, "--source-url", help="Public dataset source URL."),
     revision: str | None = typer.Option(None, "--revision", help="Immutable source revision or commit SHA."),
-    passport_file: Path | None = typer.Option(None, "--passport", help="Optional signed Dataset Passport JSON."),
+    passport_file: Path | None = typer.Option(None, "--passport", help="Optional signed Dataset Passport JSON."),  # noqa: B008
 ) -> None:
     """Create a recipient-specific assessment page from an existing Scan Report."""
     try:
