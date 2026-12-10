@@ -137,7 +137,7 @@ def test_download_and_verify_exact_supabase_versions(tmp_path, monkeypatch):
     result = download_supabase_dataset("lerobot/run-001", target)
     assert result["status"] == "DOWNLOADED_AND_VERSION_PINNED"
     assert result["file_count"] == 2
-    assert (target / "lerobot/run-001/meta/info.json").read_bytes() == b'{"codebase_version":"v3.0"}'
+    assert (target / "meta/info.json").read_bytes() == b'{"codebase_version":"v3.0"}'
     manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
     assert manifest["schema"] == "lethe-supabase-source-1"
     assert {item["version_id"] for item in manifest["files"]} == {
