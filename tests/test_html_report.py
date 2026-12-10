@@ -32,8 +32,8 @@ def artifacts(tmp_path_factory: pytest.TempPathFactory):
     report_path = root / "report.json"
     report_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
     private, public = root / "k" / "priv.pem", root / "k" / "pub.pem"
-    generate_keypair(private, public)
-    passport = create_passport(dataset, private, report_path=report_path)
+    generate_keypair(private, public, b'test-passphrase-123')
+    passport = create_passport(dataset, private, report_path=report_path, private_key_password=b'test-passphrase-123')
     passport_path = root / "passport.json"
     passport_path.write_text(passport.model_dump_json(indent=2), encoding="utf-8")
     return {"report": report, "report_path": report_path, "passport": passport,
@@ -96,7 +96,7 @@ def test_browser_signature_verification(artifacts, tmp_path: Path) -> None:
     passport = artifacts["passport"].model_dump(mode="json")
     pem = artifacts["public"].read_text(encoding="utf-8")
     other_private, other_public = tmp_path / "o1.pem", tmp_path / "o2.pem"
-    generate_keypair(other_private, other_public)
+    generate_keypair(other_private, other_public, b'test-passphrase-123')
     tampered = json.loads(json.dumps(passport))
     tampered["payload"]["inspection"]["summary"]["overall"] = "no_detections_in_sample"
 
