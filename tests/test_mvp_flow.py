@@ -87,9 +87,10 @@ def test_cli_end_to_end_and_tamper_exit_code(tmp_path: Path) -> None:
     assert "Lethe scan report" in (out / "r.md").read_text(encoding="utf-8")
     assert runner.invoke(app, ["scan", str(dataset), "--fail-on-findings",
                                "-o", str(out / "r2.json")]).exit_code == 3
-    assert runner.invoke(app, ["keygen", "-o", str(keys)], input="test-passphrase-123\\ntest-passphrase-123\\n").exit_code == 0
+    password_file = tmp_path / "password.txt"
+    password_file.write_text("test-passphrase-123", encoding="utf-8")
+    assert runner.invoke(app, ["keygen", "-o", str(keys), "--password-file", str(password_file)]).exit_code == 0
     priv, pub = keys / "lethe-ed25519-private.pem", keys / "lethe-ed25519-public.pem"
-    (tmp_path / "password.txt").write_text("test-passphrase-123", encoding="utf-8")
     create = runner.invoke(app, ["passport", "create", str(dataset), "-k", str(priv),
                                  "-o", str(out / "p.json"), "--report", str(out / "r.json"),
                                  "--claims", str(demo / "claims.json"), "--password-file", str(tmp_path / "password.txt")])
