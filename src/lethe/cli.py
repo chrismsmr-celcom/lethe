@@ -122,6 +122,56 @@ def passport_create(
         typer.echo(f"Inspection: {result.payload.inspection.status} ({summary.overall})")
 
 
+@passport_app.command("timestamp")
+def passport_timestamp(
+    passport_file: Path,
+    tsa_url: str = typer.Option(..., "--tsa-url", help="HTTPS RFC 3161 Time-Stamp Authority endpoint."),
+    output: Path = typer.Option(Path("lethe-passport.tsr.json"), "--output", "-o"),  # noqa: B008
+    ca_bundle: Path | None = typer.Option(None, "--ca-bundle", help="PEM bundle of trusted TSA root certificates; defaults to certifi roots."),  # noqa: B008
+    timeout: float = typer.Option(30.0, "--timeout", min=1.0, max=120.0),
+) -> None:
+    """Obtain an RFC 3161 trusted timestamp over the exact passport file bytes."""
+    try:
+        from lethe.passport.timestamping import create_timestamp
+
+        result = create_timestamp(
+            passport_file, output, tsa_url, ca_bundle=ca_bundle, timeout=timeout
+        )
+    except ImportError as exc:
+        typer.echo(
+            'Timestamping dependencies are missing. Install with: pip install -e ".[timestamp]"',
+            err=True,
+        )
+        raise typer.Exit(code=2) from exc
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+
+
+@passport_app.command("verify-timestamp")
+def passport_verify_timestamp(
+    passport_file: Path,
+    timestamp_file: Path,
+    ca_bundle: Path | None = typer.Option(None, "--ca-bundle", help="PEM bundle of trusted TSA root certificates; defaults to certifi roots."),  # noqa: B008
+) -> None:
+    """Verify RFC 3161 timestamp evidence against trusted TSA roots and passport bytes."""
+    try:
+        from lethe.passport.timestamping import verify_timestamp
+
+        result = verify_timestamp(passport_file, timestamp_file, ca_bundle=ca_bundle)
+    except ImportError as exc:
+        typer.echo(
+            'Timestamp verification dependencies are missing. Install with: pip install -e ".[timestamp]"',
+            err=True,
+        )
+        raise typer.Exit(code=2) from exc
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+
+
 @app.command()
 def scan(
     dataset: Path,

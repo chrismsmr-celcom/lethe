@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.0 (unreleased)
+- Optional RFC 3161 timestamp evidence for exact passport bytes, with offline TSA-chain, nonce and message-imprint verification; detached evidence does not change the signed passport schema.
 - Versioned YAML scan policies (`--policy`) with face-count, sensitive OCR text, sensitive metadata, quality-limited and incomplete-scan gates; policy digest and result are included in Scan Reports and signed passport inspection evidence.
 - New Ed25519 private keys are encrypted PKCS#8 PEM files; interactive passphrase prompts and protected `--password-file` support for automation. Legacy unencrypted PEM loading remains compatible.
 - Cross-platform installation, policy/key security and CI integration guides for Windows, macOS and Linux.

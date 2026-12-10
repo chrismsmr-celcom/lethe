@@ -32,6 +32,11 @@ ocr = [
 parquet = [
   "pyarrow>=15.0",
 ]
+timestamp = [
+  "certifi>=2024.2.2",
+  "requests>=2.31,<3.0",
+  "rfc3161-client>=1.0.9,<2.0",
+]
 demo = [
   "opencv-python-headless>=4.9,<5.0",
   "av>=12.0",
@@ -45,6 +50,9 @@ dev = [
   "pytest-cov>=5.0",
   "ruff>=0.5",
   "pyarrow>=15.0",
+  "certifi>=2024.2.2",
+  "requests>=2.31,<3.0",
+  "rfc3161-client>=1.0.9,<2.0",
 ]
 
 [project.scripts]

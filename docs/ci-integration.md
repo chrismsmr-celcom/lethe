@@ -72,7 +72,7 @@ jobs:
       - name: Install Lethe
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[media,ocr,parquet]"
+          python -m pip install ".[media,ocr,parquet,timestamp]"
 
       - name: Materialize signing secrets
         shell: bash
@@ -108,6 +108,20 @@ jobs:
             --pubkey ./secrets/lethe-ed25519-public.pem \
             --report "$RUNNER_TEMP/report.json"
 
+      - name: Obtain RFC 3161 timestamp
+        env:
+          LETHE_TSA_URL: ${{ vars.LETHE_TSA_URL }}
+        run: |
+          test -n "$LETHE_TSA_URL"
+          lethe passport timestamp "$RUNNER_TEMP/passport.json" \
+            --tsa-url "$LETHE_TSA_URL" \
+            --output "$RUNNER_TEMP/passport.tsr.json"
+
+      - name: Verify RFC 3161 timestamp
+        run: |
+          lethe passport verify-timestamp "$RUNNER_TEMP/passport.json" \
+            "$RUNNER_TEMP/passport.tsr.json"
+
       - name: Upload inspection evidence
         uses: actions/upload-artifact@v4
         with:
@@ -117,6 +131,7 @@ jobs:
             ${{ runner.temp }}/report.md
             ${{ runner.temp }}/report.html
             ${{ runner.temp }}/passport.json
+            ${{ runner.temp }}/passport.tsr.json
           if-no-files-found: error
           retention-days: 14
 
@@ -132,6 +147,7 @@ jobs:
 - For private data, fetch it using a short-lived storage credential with least privilege. Do not put dataset access tokens in the policy file.
 - This sample installs the repository checkout. If you install a published package instead, pin an exact release, for example lethe-dataset==0.5.0 only after that release is actually published to your package index.
 - The Base64 secret contains the encrypted private-key PEM, not the plaintext passphrase. Never echo the decoded key.
+- Set the repository variable `LETHE_TSA_URL` to an HTTPS RFC 3161 endpoint. The default `certifi` root bundle must trust its TSA chain; otherwise supply a separately managed trusted CA bundle with `--ca-bundle`.
 - Protect the workflow and policy file with branch protection and code review. A contributor who can change the policy may weaken the gate.
 - Do not run secret-bearing jobs on pull requests from forks or untrusted branches.
 - The public key path is illustrative. Pin and trust it independently; do not accept a key supplied by the same untrusted dataset source.
