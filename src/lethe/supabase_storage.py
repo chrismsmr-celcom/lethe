@@ -201,6 +201,7 @@ def _current_objects(items: list[dict[str, Any]], prefix: str) -> list[dict[str,
             raise SupabaseDatasetError(f"Supabase did not return a valid size for {path!r}.")
         current[path] = {
             "path": path,
+            "relative_path": _safe_relative_path(path[len(prefix):] if prefix else path).as_posix(),
             "version_id": version,
             "size_bytes": size,
             "is_versioned": item.get("is_versioned"),
@@ -254,7 +255,7 @@ def download_supabase_dataset(
     try:
         for item in objects:
             path_name = item["path"]
-            relative = _safe_relative_path(path_name)
+            relative = _safe_relative_path(item["relative_path"])
             if relative.as_posix().casefold() in seen_casefold:
                 raise SupabaseDatasetError(f"Object paths collide on case-insensitive filesystems: {path_name!r}.")
             seen_casefold.add(relative.as_posix().casefold())
@@ -332,6 +333,8 @@ def verify_supabase_dataset(
         digest = item.get("sha256")
         size = item.get("size_bytes")
         _safe_relative_path(path if isinstance(path, str) else "")
+        relative_path = item.get("relative_path")
+        _safe_relative_path(relative_path if isinstance(relative_path, str) else "")
         if path in expected:
             raise SupabaseDatasetError("Supabase source manifest contains duplicate paths.")
         if not isinstance(version, str) or not version or version == "null":
@@ -340,7 +343,7 @@ def verify_supabase_dataset(
             raise SupabaseDatasetError("Supabase source manifest contains an invalid SHA-256.")
         if not isinstance(size, int) or size < 0:
             raise SupabaseDatasetError("Supabase source manifest contains an invalid size.")
-        expected.add(path)
+        expected.add(relative_path)
     actual = _local_files(root)
     if actual != expected:
         raise SupabaseDatasetError(
@@ -355,7 +358,7 @@ def verify_supabase_dataset(
         remote_size, remote_digest = client.hash_remote(bucket, item["path"], item["version_id"])
         local_digest = hashlib.sha256()
         local_size = 0
-        with root.joinpath(*PurePosixPath(item["path"]).parts).open("rb") as stream:
+        with root.joinpath(*PurePosixPath(item["relative_path"]).parts).open("rb") as stream:
             while chunk := stream.read(_CHUNK_SIZE):
                 local_digest.update(chunk)
                 local_size += len(chunk)
