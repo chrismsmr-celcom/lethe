@@ -53,6 +53,7 @@ def _safe_relative_path(name: str) -> PurePosixPath:
         raise HubDatasetError(f"Unsafe path reported by Hugging Face Hub: {name!r}")
     return path
 
+
 def _resolve_snapshot(repo_id: str, revision: str, token: str | None):
     try:
         from huggingface_hub import HfApi
@@ -88,8 +89,10 @@ def _resolve_snapshot(repo_id: str, revision: str, token: str | None):
         lfs_sha256 = _field(lfs, "sha256") if lfs else None
         if not isinstance(size, int) or size < 0:
             raise HubDatasetError(f"Hub did not provide a valid file size for {name!r}.")
-        if not isinstance(blob_id, str) or not blob_id:
-            raise HubDatasetError(f"Hub did not provide a Git blob identifier for {name!r}.")
+        if lfs and not isinstance(lfs_sha256, str):
+            raise HubDatasetError(f"Hub did not provide an LFS SHA-256 for {name!r}.")
+        if lfs_sha256 is None and (not isinstance(blob_id, str) or not re.fullmatch(r"[0-9a-f]{40}", blob_id)):
+            raise HubDatasetError(f"Hub did not provide a valid Git blob SHA-1 for {name!r}.")
         if lfs_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", lfs_sha256):
             raise HubDatasetError(f"Hub returned an invalid LFS SHA-256 for {name!r}.")
         if name in expected:
