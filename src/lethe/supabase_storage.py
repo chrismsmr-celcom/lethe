@@ -166,7 +166,7 @@ class _StorageClient:
 
 
 def _object_path(item: dict[str, Any], prefix: str) -> str:
-    value = item.get("key") or item.get("name")
+    value = item.get("key") or item.get("path") or item.get("name")
     if not isinstance(value, str) or not value:
         raise SupabaseDatasetError("Supabase returned a version without an object path.")
     if prefix and not value.startswith(prefix):
@@ -249,6 +249,7 @@ def download_supabase_dataset(
     client = _StorageClient(base_url, secret)
     versions = client.list_versions(bucket_name, normalized_prefix)
     objects = _current_objects(versions, normalized_prefix)
+    created_target = not target.exists()
     target.mkdir(parents=True, exist_ok=True)
     records: list[dict[str, Any]] = []
     seen_casefold: set[str] = set()
@@ -282,7 +283,14 @@ def download_supabase_dataset(
         temporary.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         temporary.replace(manifest_path)
     except Exception:
-        shutil.rmtree(target, ignore_errors=True)
+        if created_target:
+            shutil.rmtree(target, ignore_errors=True)
+        else:
+            for child in target.iterdir():
+                if child.is_dir() and not child.is_symlink():
+                    shutil.rmtree(child, ignore_errors=True)
+                else:
+                    child.unlink(missing_ok=True)
         manifest_path.unlink(missing_ok=True)
         manifest_path.with_name(manifest_path.name + ".lethe-part").unlink(missing_ok=True)
         raise
