@@ -1,4 +1,4 @@
-# Dataset Passport v0.3.0
+# Dataset Passport v0.4.0
 
 ## Purpose
 
@@ -19,12 +19,13 @@ verifier.
 
 ## Payload
 
-- schema_version: currently 0.3.0. Previous 0.2.0 passports do not satisfy this schema.
+- schema_version: 0.4.0 for new passports; 0.3.0 passports remain readable.
 - passport_id, created_at, lethe_version.
 - dataset: format and selected metadata.
 - inventory_algorithm and inventory_sha256.
 - path_salt: report-scoped salt used to derive opaque path identifiers.
 - files: salted path identifier, byte size, and SHA-256 digest for each regular file.
+- source: optional Supabase source-manifest SHA-256 plus bucket, prefix, file count and total bytes; the detached manifest contains immutable object version IDs and per-file hashes.
 - inspection: optional report hash, signed summary and optional policy evaluation. Raw report filenames are not copied.
 - provenance and consent: explicit provider declarations, separate from cryptographic evidence.
 - limitations: trust-boundary statements included in the signed payload.
@@ -38,6 +39,7 @@ explicit provider declaration. Even then, the status remains a claim, not legal 
 | --- | --- |
 | INTACT | Trusted key matches, signature verifies, and the current inventory matches the signed inventory. |
 | MODIFIED | The dataset cannot be reproduced or files were added, removed, or changed. |
+| SOURCE_MISMATCH | The detached source manifest is missing, invalid, or differs from the signed reference. |
 | REPORT_MISMATCH | The supplied report hash, inventory digest, path salt or file references do not match. |
 | SIGNATURE_INVALID | The signed payload does not verify. |
 | KEY_NOT_TRUSTED | The supplied public key does not match the passport signer key ID. |
@@ -45,7 +47,11 @@ explicit provider declaration. Even then, the status remains a claim, not legal 
 
 If the passport contains a report hash but verify is run without --report, the dataset and
 passport can still be INTACT, but report_verified is false and report_verification_required
-is true. Supply --report to verify the report bytes and their dataset binding.
+is true. Supply --report to verify the report bytes and their dataset binding. If a passport includes a Supabase source reference, also supply `--source-manifest` with the exact detached manifest.
+
+## Supabase source binding
+
+Create a passport with `lethe passport create DATASET --private-key PRIVATE.pem --source-manifest DATASET.lethe-supabase.json`. Verification requires the same manifest via `lethe verify PASSPORT DATASET --pubkey PUBLIC.pem --source-manifest DATASET.lethe-supabase.json`. Lethe hashes the exact manifest bytes and signs that digest and selected metadata in the payload. This proves the supplied manifest is the one bound by the passport; it does not independently prove that Supabase historical version records are authentic or still available. Run `lethe supabase verify` separately to compare local bytes with the pinned remote object versions.
 
 ## Security notes
 
