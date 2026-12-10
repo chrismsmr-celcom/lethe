@@ -1,6 +1,20 @@
 # CI integration
 
-This guide shows how to run Lethe in an automated pipeline. The repository's default GitHub Actions workflow currently runs lint and tests; it does **not** automatically download or inspect your private robot dataset. The workflow below is a template to adapt to your dataset storage and secret-management model.
+This guide explains the repository's CI checks and the manual dataset-inspection workflow. The normal CI workflow runs lint and tests. A separate workflow, `.github/workflows/lethe-dataset-inspection.yml`, can scan a dataset directory that is already available on the runner and enforce a committed YAML policy. It does not download private data or create a signed passport.
+
+## Run the repository's dataset-inspection workflow
+
+The repository includes an active, manual GitHub Actions workflow at `.github/workflows/lethe-dataset-inspection.yml`.
+
+1. Make the dataset available to the runner. For small public fixtures, it may be checked into the repository. For large or private datasets, use a controlled self-hosted runner or add a storage-specific download step with short-lived credentials.
+2. Keep the policy in the repository, for example `examples/policy.yaml`.
+3. Open **Actions → Lethe dataset inspection → Run workflow**.
+4. Enter the dataset directory path and policy file path. Both paths are relative to the checked-out repository or the runner's working directory.
+5. The job runs the media, OCR and Parquet scanners, applies the policy, and uploads JSON, Markdown and HTML reports as an artifact.
+
+A policy rejection fails the job with exit code 4. The evidence-upload step still runs so you can inspect the failed report. The workflow does not upload the dataset itself, does not sign a passport, and does not need private-key secrets. This separation avoids putting signing credentials into a routine inspection job.
+
+The default runner is GitHub-hosted Ubuntu. It cannot see files on your personal computer. For private or very large data, configure an isolated self-hosted runner with least-privilege storage access. Do not expose private datasets or signing secrets to untrusted pull-request code.
 
 ## Pipeline design
 
@@ -146,4 +160,4 @@ Do not use continue-on-error: true unless a later step explicitly interprets the
 
 ## What is not automated yet
 
-This is a documented workflow template, not a maintained composite GitHub Action or reusable action. The repository does not yet ship a dedicated Lethe Action. Hugging Face Hub and S3 dataset acquisition are not implemented; the runner must first make the dataset available as a local directory. RFC 3161 trusted timestamping is also not implemented: passport created_at uses the local system clock and is not independent proof of signing time.
+The active manual workflow above is maintained in this repository, but it is not a reusable/composite GitHub Action. The signed-passport example below remains a template that must be adapted and tested for your storage and key-management setup. Hugging Face Hub and S3 dataset acquisition are not implemented; the runner must first make the dataset available as a local directory. RFC 3161 trusted timestamping is also not implemented: passport created_at uses the local system clock and is not independent proof of signing time.
