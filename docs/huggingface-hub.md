@@ -59,8 +59,8 @@ If the repository or revision is unavailable, or any file differs, verification 
 ## What the checks prove
 
 - The downloaded file set matches the file list advertised by the pinned Hub commit.
-- Every file has the advertised byte size and Git blob SHA-1.
-- Git LFS objects also match their advertised SHA-256 object digest.
+- Every file has the advertised byte size.
+- Regular Git files match their Git blob SHA-1; Git LFS objects match their advertised SHA-256 digest.
 - Local SHA-256 digests are included in the sidecar manifest for later inventory and passport
   workflows.
 
