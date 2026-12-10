@@ -35,9 +35,9 @@ def load_policy(path: Path) -> ScanPolicy:
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
         if not isinstance(raw, dict):
-            raise ValueError("policy root must be a YAML mapping")
+            raise TypeError("policy root must be a YAML mapping")
         return ScanPolicy.model_validate(raw)
-    except (OSError, UnicodeDecodeError, yaml.YAMLError, ValidationError, ValueError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, ValidationError, TypeError) as exc:
         raise PolicyError(f"Invalid policy file {path}: {exc}") from exc
 
 
