@@ -30,6 +30,7 @@ def create_passport(
     *,
     report_path: Path | None = None,
     claims_path: Path | None = None,
+    private_key_password: bytes | None = None,
 ) -> DatasetPassport:
     descriptor = detect_dataset(dataset_root)
     root = descriptor.root
@@ -59,6 +60,7 @@ def create_passport(
             report_path=None,
             report_sha256=hash_file(report_path),
             summary=report.summary,
+            policy_evaluation=report.policy_evaluation,
         )
     else:
         path_salt = uuid.uuid4().hex
@@ -102,7 +104,7 @@ def create_passport(
         provenance=provenance,
         consent=consent,
     )
-    private_key = load_private_key(private_key_path)
+    private_key = load_private_key(private_key_path, password=private_key_password)
     public_key = private_key.public_key()
     signature = sign_payload(payload.model_dump(mode="json"), private_key)
     return DatasetPassport(

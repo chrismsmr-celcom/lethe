@@ -52,9 +52,9 @@ def test_real_lerobot_v3_dataset_end_to_end(tmp_path: Path) -> None:
     report_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
     private_key = tmp_path / "private.pem"
     public_key = tmp_path / "public.pem"
-    generate_keypair(private_key, public_key)
+    generate_keypair(private_key, public_key, b'test-passphrase-123')
 
-    passport = create_passport(dataset, private_key, report_path=report_path)
+    passport = create_passport(dataset, private_key, report_path=report_path, private_key_password=b'test-passphrase-123')
     passport_path = tmp_path / "passport.json"
     passport_path.write_text(passport.model_dump_json(indent=2), encoding="utf-8")
     verification = verify_passport(passport_path, dataset, public_key, report_path=report_path)

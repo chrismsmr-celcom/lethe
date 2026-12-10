@@ -4,7 +4,7 @@ Reports contain opaque, report-scoped file identifiers rather than raw paths.
 They store counts and metadata key names only, never media payloads or tag values.
 """
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
@@ -160,6 +160,7 @@ class ScanReport(StrictModel):
     scanners: tuple[ScannerResult, ...]
     videos: tuple[VideoResult, ...]
     tabular_files: tuple[TabularFileResult, ...] = ()
+    policy_evaluation: dict[str, Any] | None = None
     summary: ScanSummary
     limitations: tuple[str, ...] = DEFAULT_LIMITATIONS
 
